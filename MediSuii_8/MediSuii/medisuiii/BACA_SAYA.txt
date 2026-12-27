@@ -1,0 +1,143 @@
+MediSuii - Sistem Prediksi Tren Penyakit Berbasis Rekam Medis Elektronik
+Final Project Manajemen Data - Kelompok 3
+=========================================================================
+Nama MediSuii: dari kata Jepang suii (推移) yang berarti peralihan/perkembangan tren.
+
+CARA MENJALANKAN (Windows + XAMPP)
+1. Pastikan Python 3.9 atau lebih baru sudah terinstal
+   (https://www.python.org/downloads/, centang "Add Python to PATH").
+2. Buka XAMPP Control Panel, klik Start pada MySQL (dan Apache, untuk phpMyAdmin
+   serta alamat localhost/medisuii).
+3. Ekstrak folder ini, lalu klik dua kali JALANKAN.bat
+4. Saat pertama kali jalan, aplikasi otomatis membuat database "rekamedis"
+   beserta tabel-tabelnya di MySQL. Browser terbuka ke http://127.0.0.1:8765/medisuii
+   (atau http://localhost/medisuii bila sudah dipasang, lihat di bawah).
+5. Jangan tutup jendela hitam (terminal) selama aplikasi dipakai.
+
+ALAMAT http://localhost/medisuii (seperti localhost/phpmyadmin)
+Port 80 (alamat "localhost" tanpa angka port) dipakai Apache XAMPP, jadi Apache yang
+meneruskan alamat /medisuii ke aplikasi ini. Pasang sekali saja:
+1. Klik dua kali PASANG_LOCALHOST.bat (folder XAMPP, mis. C:\xampp, dicari otomatis).
+2. XAMPP Control Panel -> Apache: Stop lalu Start lagi.
+3. Jalankan JALANKAN.bat, lalu buka Chrome: http://localhost/medisuii
+Catatan:
+- Apache hanya meneruskan; aplikasinya tetap harus jalan (JALANKAN.bat). Kalau belum jalan,
+  halaman localhost/medisuii menampilkan "MediSuii belum dijalankan".
+- Alamat lama http://127.0.0.1:8765/medisuii tetap bisa dipakai.
+- Untuk melepas: buka Command Prompt di folder ini, ketik  python pasang_localhost.py hapus
+- Kalau Apache gagal Start setelah dipasang, lepas dulu dengan perintah di atas.
+
+Mac/Linux: python3 app.py
+
+BASIS DATA (config.ini)
+- jenis = mysql  : data disimpan di MySQL XAMPP, database "rekamedis".
+                   Semua data bisa dilihat & di-query di phpMyAdmin
+                   (http://localhost/phpmyadmin, pilih database rekamedis).
+- jenis = sqlite : data disimpan di file rekamedis.db (tanpa XAMPP).
+- Kalau password root MySQL kalian tidak kosong, isi baris "password =".
+
+FILE SQL UNTUK phpMyAdmin
+- rekamedis_mysql.sql   : skema lengkap (CREATE DATABASE, CREATE TABLE, data ICD-10,
+                          VIEW v_kasus_bulanan). Opsional, karena aplikasi sudah
+                          membuatnya otomatis. Cara pakai: phpMyAdmin > Import.
+- contoh_query_tren.sql : contoh query tren untuk tab SQL: kasus per bulan,
+                          10 diagnosis terbanyak, perubahan antarbulan, penanda lonjakan
+                          (hasilnya sama dengan aplikasi), sebaran umur & jenis kelamin.
+                          + query cek kunjungan yang tercatat dobel.
+
+ATURAN MENGHITUNG KASUS
+  Satu kasus = kombinasi unik (pasien, tanggal kunjungan, kode diagnosis).
+  Kunjungan yang tercatat dobel hanya dihitung SEKALI (COUNT DISTINCT / SELECT DISTINCT),
+  baik di aplikasi, di view v_kasus_bulanan, maupun di contoh_query_tren.sql.
+
+HUBUNGAN MySQL <-> TREN & PREDIKSI
+  Form di aplikasi --(INSERT/UPDATE/DELETE)--> tabel pasien & kunjungan di MySQL
+  Halaman Tren     --(SELECT ... GROUP BY bulan, kode_icd)--> jumlah kasus per bulan
+  prediksi.py      --> SES / Holt-Winters dari deret jumlah kasus itu -> prediksi 3 bulan
+  Data yang diketik lewat phpMyAdmin pun langsung ikut terhitung di tren & prediksi.
+
+DUA MODE: OPERASIONAL RIIL DAN DEMO / RS COBA
+Sakelar di pojok kanan atas memilih mode. Tiap mode memakai database sendiri:
+- Mode Operasional Riil : database "rekamedis" -> data pasien sebenarnya. Aplikasi tidak
+                          pernah menghapus massal data di mode ini.
+- Mode Demo / RS Coba   : database "rekamedis_demo" -> begitu masuk mode ini, otomatis berisi
+                          data simulasi 600 pasien dan +/- 4.500 kunjungan selama 36 bulan (pola
+                          musiman ISPA & dengue, tren naik hipertensi & diabetes, satu lonjakan
+                          diare pada bulan lengkap terakhir). Dipakai untuk menguji program dan
+                          untuk presentasi. Bebas diubah/dihapus; menu "Data & ekspor" -> "Reset
+                          data demo" mengembalikannya ke data simulasi awal.
+Mode Demo diperbarui otomatis bila data simulasinya dibuat pada bulan sebelumnya.
+Contoh query di contoh_query_tren.sql paling enak dicoba di database rekamedis_demo.
+
+PENGUJIAN
+  python uji_sistem.py          -> diuji di basis data sesuai config.ini
+  python uji_sistem.py sqlite   -> paksa diuji di SQLite
+Hasil tampil di layar & tersimpan di hasil_pengujian.txt. Untuk MySQL, pengujian
+memakai database sementara rekamedis_uji_* yang dihapus lagi setelah selesai.
+
+ISI FOLDER
+- app.py            : server lokal, validasi, tambah/ubah/hapus data, API
+- pasang_localhost.py / PASANG_LOCALHOST.bat : memasang alamat http://localhost/medisuii di Apache XAMPP
+- db.py             : koneksi MySQL (XAMPP) / SQLite + skema tabel
+- tren.py           : tren, perubahan antarbulan, penanda lonjakan, demografi
+- prediksi.py       : prediksi 3 bulan ke depan (SES / Holt-Winters, dipilih otomatis)
+- simulasi.py       : pembangkit data simulasi 36 bulan
+- diagnosis_icd.py  : daftar diagnosis berkode ICD-10 (bisa ditambah)
+- uji_sistem.py     : skrip pengujian
+- config.ini        : pengaturan basis data
+- static/index.html : tampilan aplikasi
+- pymysql/          : pustaka PyMySQL (lisensi MIT) untuk koneksi ke MySQL,
+                      disertakan agar tidak perlu pip install
+- JALANKAN.bat      : peluncur sekali klik untuk Windows
+
+ATURAN PENANDA LONJAKAN (bisa diubah di halaman Tren & prediksi)
+K(t) >= 2,0 x rata-rata K(t-1), K(t-2), K(t-3)  DAN  K(t) >= 8 kasus.
+
+CARA KERJA PREDIKSI
+Untuk tiap diagnosis, jumlah kasus bulanan diprediksi dengan:
+- SES (pemulusan eksponensial sederhana)      : metode utama
+- Holt-Winters aditif (pola musiman 12 bulan) : dipakai bila data >= 36 bulan
+- Naif (sama dengan bulan lalu)               : hanya pembanding
+Tiap metode diuji pada 12 bulan terakhir, lalu dipakai yang galatnya (MAE) terkecil.
+Prediksi butuh riwayat minimal 12 bulan.
+
+FITUR UBAH & HAPUS DATA
+- Setiap baris pasien, kunjungan, diagnosis, dan dokter punya tombol Ubah (pensil) dan Hapus (tempat sampah).
+- Data yang diubah tetap melewati validasi yang sama seperti saat ditambahkan.
+- Sebelum menghapus selalu muncul konfirmasi. Data yang dihapus tidak bisa dikembalikan.
+- Hapus pasien ikut menghapus semua kunjungannya (ON DELETE CASCADE).
+- Diagnosis yang sudah dipakai di kunjungan tidak bisa dihapus (ON DELETE RESTRICT).
+  Kode ICD-10 tidak bisa diubah karena primary key; yang bisa diubah hanya namanya.
+- Dokter yang masih tercatat di data pasien/kunjungan juga tidak bisa dihapus (ON DELETE RESTRICT).
+- Batal / Esc : menutup form tanpa menyimpan apa pun.
+
+DOKTER PASIEN
+- Tabel dokter (id, nama, spesialisasi).
+- Setiap pasien punya DOKTER PENANGGUNG JAWAB (pasien.id_dokter -> dokter.id), dipilih di form
+  Tambah/Ubah pasien dan tampil di tabel Data pasien & detail pasien.
+- Setiap kunjungan mencatat DOKTER PEMERIKSA (kunjungan.id_dokter -> dokter.id). Saat menambah
+  kunjungan, dokter penanggung jawab pasien otomatis terpilih; bisa diganti bila pasien
+  diperiksa dokter lain (mis. dokter jaga atau dokter gigi).
+- Dokter belum ada di daftar? Pilih "+ Tambahkan dokter baru..." di dropdown dokter.
+- Kelola semua dokter di menu Pelayanan > Daftar dokter. Dokter yang masih tercatat di data
+  pasien atau kunjungan tidak bisa dihapus (ON DELETE RESTRICT).
+- Database lama diperbarui otomatis saat aplikasi dijalankan: tabel dokter dan kolom id_dokter
+  ditambahkan. Data lama tetap ada; dokternya masih kosong, lengkapi lewat tombol Ubah pasien.
+- Mode Demo berisi 4 dokter contoh; tiap pasien punya dokter umum penanggung jawab, kasus gigi
+  (K02.9) diperiksa dokter gigi.
+
+MEMBAGIKAN APLIKASI KE PERANGKAT LAIN (laptop ini jadi server)
+Pastikan MySQL di XAMPP sudah di-Start, lalu pilih salah satu:
+- BAGIKAN_INTERNET.bat : lewat internet (Cloudflare Tunnel, gratis, tanpa akun). Saat pertama kali,
+                         program cloudflared diunduh otomatis (+/- 60 MB) dari GitHub resmi Cloudflare.
+                         Muncul alamat https://....trycloudflare.com yang bisa dibuka dari HP/laptop
+                         mana saja. Alamatnya berganti setiap kali dijalankan ulang.
+- BAGIKAN_WIFI.bat     : untuk perangkat di Wi-Fi yang sama, alamatnya http://IP-laptop:8765.
+                         Bila Windows bertanya soal firewall, pilih "Allow access".
+Semua orang wajib masuk dengan kata sandi (atur di config.ini bagian [bagikan]; bila kosong,
+sandi dibuat acak dan ditampilkan di layar setiap kali dibagikan):
+- sandi tamu    : untuk teman/penguji. HANYA bisa membuka Mode Demo / RS Coba (data simulasi),
+                  data pasien riil tidak bisa dilihat walaupun cookie diubah.
+- sandi pemilik : akses penuh. Jangan dibagikan.
+Selama dibagikan: laptop harus menyala, tidak sleep, terhubung internet, dan jendela hitam jangan
+ditutup. Tekan Ctrl+C untuk berhenti membagikan. JALANKAN.bat tetap seperti biasa (tanpa login).

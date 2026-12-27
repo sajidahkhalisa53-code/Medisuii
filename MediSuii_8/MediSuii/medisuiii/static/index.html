@@ -1,0 +1,1307 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MediSuii</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f766e'/%3E%3Cpath d='M13 8h6v5h5v6h-5v5h-6v-5H8v-6h5z' fill='white'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #f4f6f5; --panel: #ffffff; --ink: #18272a; --muted: #5d6d6a; --faint: #8a9794;
+    --line: #e1e7e5; --line-strong: #c9d3d0;
+    --accent: #0f766e; --accent-ink: #0b5b55; --accent-soft: #e5f3f1;
+    --side: #0e3b37; --side-ink: #d5e7e4; --side-active: #165650;
+    --danger: #b42318; --danger-soft: #fdeceb; --warn: #9a4a07; --warn-soft: #fff4e3;
+    --ok: #146c43; --ok-soft: #e7f5ed; --crit: #c0362c;
+    --radius: 10px; --shadow: 0 1px 2px rgba(16,40,36,.06), 0 4px 16px rgba(16,40,36,.06);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { font: 15px/1.5 "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+         color: var(--ink); background: var(--bg); }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  .app { display: grid; grid-template-columns: 232px 1fr; min-height: 100vh; }
+
+  /* ---------- sidebar ---------- */
+  .side { background: var(--side); color: var(--side-ink); padding: 20px 14px; display: flex; flex-direction: column; gap: 4px; }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 4px 8px 20px; color: #fff; }
+  .brand-mark { width: 34px; height: 34px; border-radius: 9px; background: #14b8a6; display: grid; place-items: center; flex: none; }
+  .brand b { display: block; font-size: 17px; letter-spacing: .2px; }
+  .brand small { display: block; font-size: 12px; color: #9cc3bd; }
+  .nav a { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 8px; color: var(--side-ink);
+           text-decoration: none; font-weight: 500; }
+  .nav a:hover { background: rgba(255,255,255,.06); }
+  .nav a.aktif { background: var(--side-active); color: #fff; }
+  .nav svg { width: 18px; height: 18px; flex: none; opacity: .9; }
+  .nav-label { font-size: 11px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: #8fb3ad; padding: 14px 12px 4px; }
+  .brand-mark svg { width: 19px; height: 19px; color: #fff; }
+  kbd { font: 11px/1 ui-monospace, Consolas, monospace; background: rgba(255,255,255,.1); border-radius: 4px; padding: 2px 5px; }
+
+  /* ---------- main ---------- */
+  .main { display: flex; flex-direction: column; min-width: 0; }
+  .topbar { display: flex; align-items: center; gap: 12px; padding: 16px 28px; border-bottom: 1px solid var(--line);
+            background: var(--panel); position: sticky; top: 0; z-index: 5; }
+  .topbar h1 { font-size: 19px; margin: 0; font-weight: 600; }
+  .topbar .spacer { flex: 1; }
+  .content { padding: 24px 28px 48px; max-width: 1180px; width: 100%; }
+  th.kol-aksi { text-align: right; }
+
+  /* ---------- sakelar Mode Operasional Riil / Mode Demo ---------- */
+  .mode-switch { display: inline-flex; border: 1px solid var(--line-strong); border-radius: 9px; padding: 3px; background: var(--bg); gap: 2px; }
+  .mode-switch button { border: 0; background: transparent; padding: 6px 12px; border-radius: 7px; cursor: pointer;
+                        font-size: 13.5px; font-weight: 500; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .mode-switch button .titik { width: 8px; height: 8px; border-radius: 50%; background: currentColor; opacity: .5; }
+  .mode-switch button.aktif { background: var(--panel); color: var(--ink); box-shadow: 0 1px 2px rgba(16,40,36,.12); }
+  .mode-switch button.aktif .titik { opacity: 1; }
+  .mode-switch button[data-mode="riil"].aktif .titik { background: var(--accent); }
+  .mode-switch button[data-mode="demo"].aktif .titik { background: #d97706; }
+  .lencana-tamu { font-size: 12.5px; font-weight: 600; color: #8a4b00; background: #fff7e6; border: 1px solid #f5d9a8;
+                  border-radius: 99px; padding: 4px 11px; white-space: nowrap; }
+  body.akses-tamu .mode-switch { display: none; }
+  .banner-demo { display: none; align-items: center; gap: 10px; padding: 9px 28px; background: #fff7e6; color: #8a4b00;
+                 border-bottom: 1px solid #f5d9a8; font-size: 13.5px; }
+  .banner-demo b { font-weight: 600; white-space: nowrap; }
+  body.mode-demo .banner-demo { display: flex; }
+  body.mode-demo .side { background: #3b2a12; }
+  body.mode-demo .brand-mark { background: #d97706; }
+  body.mode-demo .nav a.aktif { background: #5a4019; }
+
+  .btn { display: inline-flex; align-items: center; gap: 7px; border: 1px solid var(--line-strong); background: var(--panel);
+         padding: 8px 14px; border-radius: 8px; cursor: pointer; font-weight: 500; text-decoration: none; color: var(--ink);
+         white-space: nowrap; }
+  .btn:hover { border-color: var(--faint); }
+  .btn:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible
+    { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .btn-utama { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn-utama:hover { background: var(--accent-ink); border-color: var(--accent-ink); }
+  .btn-bahaya { background: var(--danger); border-color: var(--danger); color: #fff; }
+  .btn-bahaya:hover { filter: brightness(.92); }
+  .btn-tipis { border-color: transparent; background: transparent; padding: 6px 9px; color: var(--muted); }
+  .btn-tipis:hover { background: var(--bg); color: var(--ink); border-color: transparent; }
+  .btn-tipis.merah:hover { color: var(--danger); background: var(--danger-soft); }
+  .btn[disabled] { opacity: .45; cursor: not-allowed; }
+  .btn svg { width: 16px; height: 16px; }
+
+
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+  .card-head { display: flex; align-items: center; gap: 12px; padding: 16px 18px; border-bottom: 1px solid var(--line); }
+  .card-head h2 { font-size: 15.5px; margin: 0; font-weight: 600; }
+  .card-body { padding: 16px 18px; }
+
+  .stats { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 14px; margin-bottom: 18px; }
+  .stat { padding: 16px 18px; }
+  .stat .label { color: var(--muted); font-size: 13px; }
+  .stat .angka { font-size: 30px; font-weight: 650; letter-spacing: -.5px; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .stat .sub { font-size: 12.5px; color: var(--faint); }
+  .grid-2 { display: grid; grid-template-columns: 1.1fr 1fr; gap: 16px; }
+
+  .bars { display: flex; flex-direction: column; gap: 12px; }
+  .bar-row { display: grid; grid-template-columns: minmax(90px, 170px) 1fr 44px; align-items: center; gap: 12px; }
+  .bar-row .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bar-track { height: 10px; background: var(--bg); border-radius: 99px; overflow: hidden; }
+  .bar-fill { height: 100%; background: var(--accent); border-radius: 99px; }
+  .bar-row .n { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+
+  .list-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .list-row:last-child { border-bottom: 0; }
+  .list-row a { color: var(--ink); text-decoration: none; font-weight: 500; }
+  .list-row a:hover { color: var(--accent); }
+  .tgl { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; min-width: 92px; }
+  .chip { display: inline-block; padding: 2px 9px; border-radius: 99px; background: var(--accent-soft); color: var(--accent-ink);
+          font-size: 12.5px; font-weight: 500; }
+
+  .toolbar { display: flex; gap: 10px; align-items: center; margin-bottom: 14px; flex-wrap: wrap; }
+  .search { position: relative; flex: 1; min-width: 220px; max-width: 420px; }
+  .search input { width: 100%; padding: 9px 12px 9px 36px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--panel); }
+  .search svg { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); width: 17px; color: var(--faint); }
+
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 12.5px; font-weight: 600; color: var(--muted); padding: 10px 14px; border-bottom: 1px solid var(--line);
+       background: #fafbfb; white-space: nowrap; }
+  td { padding: 11px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr:last-child td { border-bottom: 0; }
+  tbody tr:hover td { background: #fafcfb; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  td.aksi { text-align: right; white-space: nowrap; padding: 6px 10px; }
+  .mono { font-family: ui-monospace, Consolas, monospace; font-size: 13.5px; }
+  .lemah { color: var(--muted); font-size: 13px; }
+  a.nama { color: var(--ink); font-weight: 550; text-decoration: none; }
+  a.nama:hover { color: var(--accent); text-decoration: underline; }
+  .kosong { padding: 40px 20px; text-align: center; color: var(--muted); }
+  .kosong b { display: block; color: var(--ink); margin-bottom: 4px; }
+
+  .back { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); text-decoration: none; margin-bottom: 14px; font-weight: 500; }
+  .back:hover { color: var(--accent); }
+  .profil { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 20px; }
+  .profil .k { font-size: 12.5px; color: var(--muted); }
+  .profil .v { font-weight: 500; overflow-wrap: anywhere; }
+  .profil .lebar { grid-column: span 2; }
+
+  /* ---------- modal ---------- */
+  .backdrop { position: fixed; inset: 0; background: rgba(14,32,30,.42); display: grid; place-items: center; padding: 20px; z-index: 50;
+              animation: muncul .12s ease-out; }
+  .modal { background: var(--panel); border-radius: 12px; width: min(560px, 100%); max-height: calc(100vh - 40px); overflow: auto;
+           box-shadow: 0 20px 60px rgba(0,0,0,.25); }
+  .modal.kecil { width: min(440px, 100%); }
+  .modal-head { padding: 18px 22px 6px; }
+  .modal-head h3 { margin: 0; font-size: 17px; }
+  .modal-head p { margin: 4px 0 0; color: var(--muted); font-size: 13.5px; }
+  .modal-body { padding: 14px 22px; }
+  .modal-foot { display: flex; justify-content: flex-end; gap: 10px; padding: 14px 22px 18px; border-top: 1px solid var(--line); }
+  @keyframes muncul { from { opacity: 0; } }
+
+  .form { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 16px; }
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field.penuh { grid-column: 1 / -1; }
+  .field label, .field .lbl { font-size: 13px; font-weight: 600; }
+  .field .opsional { font-weight: 400; color: var(--faint); }
+  .field input, .field select, .field textarea { padding: 9px 11px; border: 1px solid var(--line-strong); border-radius: 8px; background: #fff; width: 100%; }
+  .field textarea { resize: vertical; min-height: 64px; }
+  .field .bantu { font-size: 12px; color: var(--faint); display: flex; justify-content: space-between; }
+  .field .galat { font-size: 12.5px; color: var(--danger); display: none; }
+  .field.salah input, .field.salah select, .field.salah textarea { border-color: var(--danger); background: #fffafa; }
+  .field.salah .galat { display: block; }
+  .radio { display: flex; gap: 8px; }
+  .radio label { flex: 1; display: flex; align-items: center; gap: 8px; border: 1px solid var(--line-strong); border-radius: 8px; padding: 8px 11px;
+                 font-weight: 500; font-size: 14px; cursor: pointer; }
+  .radio input { width: auto; margin: 0; accent-color: var(--accent); }
+  .radio label:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+  .field.salah .radio label { border-color: var(--danger); }
+
+  [hidden] { display: none !important; }
+  .kotak-baru { border: 1px dashed var(--accent); background: var(--accent-soft); border-radius: 9px; padding: 12px 14px; }
+  .peringatan { border: 1px solid #f3c98b; background: var(--warn-soft); color: var(--warn); border-radius: 9px; padding: 12px 14px; margin-bottom: 14px; font-size: 14px; }
+  .peringatan b { display: block; margin-bottom: 4px; }
+  .peringatan ul { margin: 6px 0 0; padding-left: 18px; color: var(--ink); }
+  .info-bahaya { border: 1px solid #f4b7b1; background: var(--danger-soft); color: var(--danger); border-radius: 9px; padding: 10px 13px; font-size: 14px; margin-top: 10px; }
+
+  /* ---------- toast ---------- */
+  .toasts { position: fixed; bottom: 20px; right: 20px; display: flex; flex-direction: column; gap: 10px; z-index: 60; }
+  .toast { display: flex; align-items: center; gap: 14px; background: #17302d; color: #fff; padding: 11px 12px 11px 16px; border-radius: 10px;
+           box-shadow: 0 8px 28px rgba(0,0,0,.22); min-width: 280px; max-width: 440px; animation: naik .18s ease-out; font-size: 14px; }
+  .toast.galat { background: var(--danger); }
+  .toast .isi { flex: 1; }
+  .toast button { background: rgba(255,255,255,.14); border: 0; color: #fff; padding: 6px 11px; border-radius: 7px; cursor: pointer; font-weight: 600; }
+  .toast button:hover { background: rgba(255,255,255,.24); }
+  @keyframes naik { from { transform: translateY(8px); opacity: 0; } }
+
+  .ekspor { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .ekspor .card-body p { color: var(--muted); margin: 4px 0 14px; font-size: 14px; }
+
+  .chip { white-space: nowrap; max-width: 280px; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; }
+  .chip .kd { font-family: ui-monospace, Consolas, monospace; font-weight: 600; margin-right: 5px; font-size: 12px; }
+  .alert { display: flex; gap: 14px; align-items: flex-start; border: 1px solid #f1b6b0; background: #fdf1f0; border-radius: var(--radius);
+           padding: 14px 16px; margin-bottom: 18px; }
+  .alert .ikon { width: 30px; height: 30px; border-radius: 50%; background: var(--crit); color: #fff; display: grid; place-items: center; flex: none; font-weight: 700; }
+  .alert b { color: #8e1f17; } .alert p { margin: 2px 0 0; font-size: 14px; color: var(--ink); }
+  .alert a { color: #8e1f17; font-weight: 600; }
+  .info-bar { display: flex; gap: 10px; align-items: center; background: var(--accent-soft); color: var(--accent-ink); border-radius: var(--radius);
+              padding: 10px 14px; margin-bottom: 16px; font-size: 14px; }
+  .kontrol { display: flex; flex-wrap: wrap; gap: 14px 18px; align-items: flex-end; margin-bottom: 16px; }
+  .kontrol .field { gap: 4px; } .kontrol .field label { font-size: 12.5px; color: var(--muted); font-weight: 600; }
+  .kontrol input { padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: 8px; background: #fff; }
+  .kontrol input[type=number] { width: 90px; }
+  .status { display: inline-flex; align-items: center; gap: 5px; font-size: 12.5px; font-weight: 600; padding: 2px 9px; border-radius: 99px; white-space: nowrap; }
+  .status.lonjakan { background: var(--crit); color: #fff; }
+  .status.naik, .status.baru { background: #f2f4f3; color: var(--ink); }
+  .status.turun, .status.stabil { color: var(--muted); }
+  .chart-wrap { position: relative; }
+  .chart-wrap svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .chart-wrap text { font: 12px "Segoe UI", system-ui, sans-serif; fill: var(--muted); }
+  .tip { position: absolute; pointer-events: none; background: #fff; border: 1px solid var(--line-strong); border-radius: 8px; padding: 8px 10px;
+         box-shadow: 0 6px 20px rgba(0,0,0,.12); font-size: 13px; min-width: 170px; display: none; z-index: 3; }
+  .tip .t { font-weight: 600; margin-bottom: 4px; }
+  .tip .r { display: flex; align-items: center; gap: 7px; } .tip .r span:last-child { margin-left: auto; font-variant-numeric: tabular-nums; font-weight: 600; }
+  .sw { width: 10px; height: 10px; border-radius: 3px; flex: none; display: inline-block; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 8px; }
+  .legend button { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line-strong); background: #fff; border-radius: 99px;
+                   padding: 4px 10px 4px 8px; font-size: 13px; cursor: pointer; }
+  .legend button.mati { opacity: .5; } .legend button:hover { border-color: var(--faint); }
+  .pilih-diag { display: flex; gap: 8px; align-items: center; }
+  .pilih-diag select { padding: 7px 10px; border: 1px solid var(--line-strong); border-radius: 8px; background: #fff; max-width: 320px; }
+  tr.klik { cursor: pointer; }
+  .metode-tbl td, .metode-tbl th { padding: 8px 12px; }
+  .badge-pilih { background: var(--accent); color: #fff; border-radius: 99px; padding: 1px 8px; font-size: 12px; font-weight: 600; }
+  .prediksi-info { display: grid; grid-template-columns: 1.4fr 1fr; gap: 18px; align-items: start; }
+  .angka-prediksi { display: flex; gap: 10px; flex-wrap: wrap; margin: 6px 0 12px; }
+  .angka-prediksi div { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; min-width: 110px; }
+  .angka-prediksi b { display: block; font-size: 20px; font-variant-numeric: tabular-nums; }
+  .angka-prediksi span { font-size: 12px; color: var(--muted); }
+  @media (max-width: 900px) { .prediksi-info { grid-template-columns: 1fr; } }
+  .catatan-kecil { font-size: 12.5px; color: var(--muted); margin: 10px 0 0; }
+
+  @media (max-width: 900px) {
+    .app { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+    .side { flex-direction: row; flex-wrap: wrap; align-items: center; padding: 10px 12px; position: sticky; top: 0; z-index: 6; }
+    .brand { padding: 0 8px 0 0; } .nav-label { display: none; }
+    .nav { display: flex; gap: 2px; flex-wrap: wrap; } .nav a span { display: none; } .nav a { padding: 8px 10px; }
+    .topbar { position: static; padding: 14px 16px; flex-wrap: wrap; } .content { padding: 16px; }
+    .banner-demo { padding: 9px 16px; } .mode-switch button { padding: 6px 9px; }
+    .stats { grid-template-columns: repeat(2, minmax(0,1fr)); } .grid-2, .ekspor { grid-template-columns: 1fr; }
+    .profil { grid-template-columns: 1fr 1fr; }
+    .tabel-wrap { overflow-x: auto; }
+    .form { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand">
+      <div class="brand-mark"><svg class="ik" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6v4" /> <path d="M14 14h-4" /> <path d="M14 18h-4" /> <path d="M14 8h-4" /> <path d="M18 12h2a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2h2" /> <path d="M18 22V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v18" /></svg></div>
+      <div><b>MediSuii</b></div>
+    </div>
+    <nav class="nav" id="nav">
+      <a href="#/dasbor" data-r="dasbor"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span>Dasbor</span></a>
+      <div class="nav-label">Pelayanan</div>
+      <a href="#/pasien" data-r="pasien"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6"/><path d="M17 4a4 4 0 0 1 0 8M22 21c0-3-1.5-5-4-5.6"/></svg><span>Data pasien</span></a>
+      <a href="#/kunjungan" data-r="kunjungan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><span>Kunjungan</span></a>
+      <a href="#/diagnosis" data-r="diagnosis"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6v4H9z"/><path d="M7 5H5v16h14V5h-2"/><path d="M9 12h6M9 16h4"/></svg><span>Daftar diagnosis</span></a>
+      <a href="#/dokter" data-r="dokter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 2v2M5 2v2"/><path d="M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1"/><path d="M8 15a6 6 0 0 0 12 0v-3"/><circle cx="20" cy="10" r="2"/></svg><span>Daftar dokter</span></a>
+      <div class="nav-label">Analisis</div>
+      <a href="#/tren" data-r="tren"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l5-6 4 3 8-9"/><path d="M15 5h5v5"/></svg><span>Tren &amp; prediksi</span></a>
+      <a href="#/laporan" data-r="laporan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Laporan diagnosis</span></a>
+      <div class="nav-label">Sistem</div>
+      <a href="#/data" data-r="data"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg><span>Data &amp; ekspor</span></a>
+    </nav>
+  </aside>
+
+  <datalist id="saranSpesialisasi"><option value="Dokter Umum"><option value="Dokter Gigi"><option value="Spesialis Penyakit Dalam"><option value="Spesialis Anak"><option value="Spesialis Obstetri dan Ginekologi"></datalist>
+  <main class="main">
+    <header class="topbar">
+      <h1 id="judul">Dasbor</h1>
+      <div class="spacer"></div>
+      <div class="mode-switch" role="group" aria-label="Pilih mode">
+        <button type="button" data-mode="riil" title="Data pasien sebenarnya"><span class="titik"></span>Mode Operasional Riil</button>
+        <button type="button" data-mode="demo" title="Data simulasi 36 bulan untuk uji coba & presentasi"><span class="titik"></span>Mode Demo / RS Coba</button>
+      </div>
+      <span class="lencana-tamu" id="lencanaTamu" hidden>Akses tamu · Mode Demo</span>
+      <button type="button" class="btn" id="keluar" hidden>Keluar</button>
+    </header>
+    <div class="banner-demo" id="bannerDemo"><b>Mode Demo / RS Coba</b>
+      <span>Berisi data simulasi 36 bulan untuk uji coba dan presentasi. Data di sini terpisah dari data riil, jadi bebas diubah, dihapus, atau direset.</span></div>
+    <section class="content" id="konten"></section>
+  </main>
+</div>
+<div class="toasts" id="toasts"></div>
+
+<script>
+/* =========================================================================
+   Utilitas
+   ========================================================================= */
+const $ = (s, el = document) => el.querySelector(s);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const hariIni = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
+const BULAN = ["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"];
+const BULAN_PANJANG = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
+const fmtTgl = s => s ? `${+s.slice(8,10)} ${BULAN[+s.slice(5,7)-1]} ${s.slice(0,4)}` : "-";
+const umur = s => { if (!s) return ""; const t = new Date(s), n = new Date(); let u = n.getFullYear() - t.getFullYear();
+  if (n.getMonth() < t.getMonth() || (n.getMonth() === t.getMonth() && n.getDate() < t.getDate())) u--; return u + " th"; };
+const IKON = {
+  edit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',
+  hapus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>',
+  cari: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>',
+  unduh: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg>',
+};
+
+async function api(metode, url, body) {
+  const res = await fetch("api/" + url, { method: metode, headers: body ? {"Content-Type": "application/json"} : {},
+                                            body: body ? JSON.stringify(body) : undefined });
+  let data; try { data = await res.json(); } catch { data = { ok: false, pesan: "Server tidak merespons." }; }
+  data.status = res.status;
+  if (res.status === 401 && data.perlu_masuk) location.replace("./");  // sesi habis -> ke halaman masuk
+  return data;
+}
+
+/* =========================================================================
+   Toast & modal
+   ========================================================================= */
+function toast(pesan, opsi = {}) {
+  const el = document.createElement("div");
+  el.className = "toast" + (opsi.galat ? " galat" : "");
+  el.innerHTML = `<span class="isi">${esc(pesan)}</span>`;
+  $("#toasts").append(el);
+  setTimeout(() => el.remove(), opsi.galat ? 6000 : 4000);
+}
+
+let modalAktif = null;
+function bukaModal(html, kelas = "") {
+  tutupModal();
+  const bd = document.createElement("div");
+  bd.className = "backdrop";
+  bd.innerHTML = `<div class="modal ${kelas}" role="dialog" aria-modal="true">${html}</div>`;
+  bd.addEventListener("mousedown", e => { if (e.target === bd) tutupModal(); });
+  bd.querySelectorAll("[data-batal]").forEach(b => b.onclick = tutupModal);
+  document.body.append(bd);
+  modalAktif = bd;
+  setTimeout(() => (bd.querySelector("input:not([type=radio]), select, textarea, .btn-utama, .btn-bahaya") || bd).focus(), 30);
+  return bd;
+}
+function tutupModal() { if (modalAktif) { modalAktif.remove(); modalAktif = null; } }
+
+function konfirmasi({ judul, pesan, tombol = "Ya, lanjutkan", bahaya = false, tambahan = "" }) {
+  return new Promise(selesai => {
+    const m = bukaModal(`
+      <div class="modal-head"><h3>${esc(judul)}</h3></div>
+      <div class="modal-body">${pesan}${tambahan}</div>
+      <div class="modal-foot">
+        <button class="btn" data-batal>Batal</button>
+        <button class="btn ${bahaya ? "btn-bahaya" : "btn-utama"}" id="ok">${esc(tombol)}</button>
+      </div>`, "kecil");
+    m.querySelectorAll("[data-batal]").forEach(b => b.onclick = () => { tutupModal(); selesai(false); });
+    m.addEventListener("mousedown", e => { if (e.target === m) selesai(false); });
+    $("#ok", m).onclick = () => { tutupModal(); selesai(true); };
+    m._batal = () => selesai(false);
+  });
+}
+
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && modalAktif) { const m = modalAktif; tutupModal(); m._batal && m._batal(); }
+});
+
+/* =========================================================================
+   Routing sederhana berbasis #hash
+   ========================================================================= */
+const JUDUL = { dasbor: "Dasbor", pasien: "Data pasien", kunjungan: "Kunjungan", diagnosis: "Daftar diagnosis (ICD-10)", dokter: "Daftar dokter", tren: "Tren & prediksi penyakit", laporan: "Laporan rekap diagnosis", data: "Data & ekspor" };
+function rute() { const p = location.hash.replace(/^#\/?/, "").split("/"); return { hal: p[0] || "dasbor", id: p[1] }; }
+async function render() {
+  const { hal, id } = rute();
+  document.querySelectorAll("#nav a").forEach(a => a.classList.toggle("aktif", a.dataset.r === hal));
+  $("#judul").textContent = hal === "pasien" && id ? "Detail pasien" : (JUDUL[hal] || "Dasbor");
+  const fn = { dasbor: halDasbor, pasien: id ? () => halDetail(id) : halPasien, kunjungan: halKunjungan,
+               diagnosis: halDiagnosis, dokter: halDokter, tren: halTren, laporan: halLaporan, data: halData, ekspor: halData }[hal] || halDasbor;
+  await fn();
+}
+window.addEventListener("hashchange", render);
+
+/* =========================================================================
+   Halaman: Dasbor
+   ========================================================================= */
+async function halDasbor() {
+  const r = await api("GET", "dasbor"); const d = r.data;
+  const maks = Math.max(1, ...d.top_diagnosis.map(x => x.jumlah));
+  const bln = new Date();
+  const lj = d.lonjakan;
+  $("#konten").innerHTML = (d.total_kunjungan ? "" : `
+    <div class="info-bar">Belum ada data kunjungan. Untuk melihat contoh tren &amp; prediksi dengan data simulasi, pindah ke&nbsp;<a href="#" data-ke-demo style="color:inherit;font-weight:600">Mode Demo / RS Coba</a>.</div>`) +
+    (lj.length ? `<div class="alert"><div class="ikon">!</div><div><b>Indikasi lonjakan kasus · ${labelBulanPanjang(d.bulan_lengkap)}</b>
+      <p>${lj.map(x => `${esc(x.nama)} (${x.kt} kasus, rata-rata 3 bulan sebelumnya ${String(x.baseline).replace(".", ",")})`).join("; ")}.
+      <a href="#/tren">Lihat tren</a></p></div></div>` : "") + `
+    <div class="stats">
+      <div class="card stat"><div class="label">Total pasien</div><div class="angka">${d.total_pasien}</div>
+        <div class="sub">${d.laki_laki} laki-laki · ${d.perempuan} perempuan</div></div>
+      <div class="card stat"><div class="label">Total kunjungan</div><div class="angka">${d.total_kunjungan}</div><div class="sub">sejak awal pencatatan</div></div>
+      <div class="card stat"><div class="label">Kunjungan bulan ini</div><div class="angka">${d.kunjungan_bulan_ini}</div>
+        <div class="sub">${BULAN_PANJANG[bln.getMonth()]} ${bln.getFullYear()}</div></div>
+      <div class="card stat"><div class="label">Diagnosis terbanyak</div>
+        <div class="angka" style="font-size:20px;padding:8px 0 4px;line-height:1.25">${d.top_diagnosis[0] ? esc(d.top_diagnosis[0].nama) : "-"}</div>
+        <div class="sub">${d.top_diagnosis[0] ? d.top_diagnosis[0].jumlah + " kasus" : "belum ada data"}</div></div>
+    </div>
+    <div class="grid-2">
+      <div class="card"><div class="card-head"><h2>5 diagnosis terbanyak</h2><div class="spacer" style="flex:1"></div>
+        <a class="btn btn-tipis" href="#/laporan">Lihat laporan</a></div>
+        <div class="card-body">${d.top_diagnosis.length ? `<div class="bars">${d.top_diagnosis.map(x => `
+          <div class="bar-row"><span class="nm" title="${esc(x.kode)}">${esc(x.nama)}</span>
+          <div class="bar-track"><div class="bar-fill" style="width:${x.jumlah / maks * 100}%"></div></div>
+          <span class="n">${x.jumlah}</span></div>`).join("")}</div>` : kosong("Belum ada kunjungan", "Data diagnosis akan muncul setelah kunjungan dicatat.")}</div></div>
+      <div class="card"><div class="card-head"><h2>Kunjungan terbaru</h2><div style="flex:1"></div>
+        <button class="btn btn-utama" id="catatBaru">${IKON.plus} Catat kunjungan</button></div>
+        <div class="card-body" style="padding-top:4px;padding-bottom:4px">${d.kunjungan_terbaru.length ? d.kunjungan_terbaru.map(k => `
+          <div class="list-row"><span class="tgl">${fmtTgl(k.tanggal_kunjungan)}</span>
+          <a href="#/pasien/${k.id_pasien}" style="flex:1">${esc(k.nama)}</a>${chipDiag(k.kode_icd, k.nama_diagnosis)}</div>`).join("")
+          : kosong("Belum ada kunjungan", "Klik Catat kunjungan untuk memulai.")}</div></div>
+    </div>`;
+  $("#catatBaru").onclick = () => formKunjungan();
+}
+const chipDiag = (kode, nama) => `<span class="chip" title="${esc(nama)}"><span class="kd">${esc(kode)}</span>${esc(nama)}</span>`;
+const labelBulan = ym => ym ? `${BULAN[+ym.slice(5, 7) - 1]} ${ym.slice(0, 4)}` : "";
+const labelBulanPanjang = ym => ym ? `${BULAN_PANJANG[+ym.slice(5, 7) - 1]} ${ym.slice(0, 4)}` : "";
+const kosong = (judul, sub) => `<div class="kosong"><b>${esc(judul)}</b>${esc(sub)}</div>`;
+
+/* =========================================================================
+   Halaman: Data pasien
+   ========================================================================= */
+let kataCari = "";
+async function halPasien() {
+  $("#konten").innerHTML = `
+    <div class="toolbar">
+      <div class="search">${IKON.cari}<input id="cari" placeholder="Cari nama, NIK, atau dokter..." value="${esc(kataCari)}" autocomplete="off"></div>
+      <div style="flex:1"></div>
+      <button class="btn btn-utama" id="tambah">${IKON.plus} Tambah pasien</button>
+    </div>
+    <div class="card tabel-wrap" id="tabelPasien"></div>`;
+  $("#tambah").onclick = () => formPasien();
+  let jeda;
+  $("#cari").oninput = e => { clearTimeout(jeda); kataCari = e.target.value; jeda = setTimeout(muatPasien, 180); };
+  await muatPasien();
+}
+async function muatPasien() {
+  const r = await api("GET", "pasien?q=" + encodeURIComponent(kataCari.trim()));
+  const el = $("#tabelPasien"); if (!el) return;
+  if (!r.data.length) { el.innerHTML = kataCari ? kosong("Tidak ditemukan", `Tidak ada pasien dengan nama/NIK/dokter "${kataCari}".`)
+                                               : kosong("Belum ada pasien", "Klik Tambah pasien untuk mendaftarkan pasien pertama."); return; }
+  el.innerHTML = `<table><thead><tr><th>Nama</th><th>NIK</th><th>Tanggal lahir</th><th>JK</th><th>Dokter penanggung jawab</th><th>Telepon</th><th class="num">Kunjungan</th><th class="kol-aksi">Aksi</th></tr></thead>
+    <tbody>${r.data.map(p => `<tr>
+      <td><a class="nama" href="#/pasien/${p.id}">${esc(p.nama)}</a></td>
+      <td class="mono">${esc(p.nik)}</td>
+      <td>${fmtTgl(p.tanggal_lahir)} <span class="lemah">· ${umur(p.tanggal_lahir)}</span></td>
+      <td>${p.jenis_kelamin === "Laki-laki" ? "L" : "P"}</td>
+      <td>${esc(p.nama_dokter) || '<span class="lemah">Belum diisi</span>'}</td>
+      <td>${esc(p.no_telepon) || '<span class="lemah">-</span>'}</td>
+      <td class="num">${p.jumlah_kunjungan}</td>
+      <td class="aksi">
+        <button class="btn btn-tipis" data-ubah="${p.id}" title="Ubah">${IKON.edit}</button>
+        <button class="btn btn-tipis merah" data-hapus="${p.id}" title="Hapus">${IKON.hapus}</button></td>
+    </tr>`).join("")}</tbody></table>`;
+  el.querySelectorAll("[data-ubah]").forEach(b => b.onclick = () => formPasien(r.data.find(p => p.id == b.dataset.ubah)));
+  el.querySelectorAll("[data-hapus]").forEach(b => b.onclick = () => hapusPasien(r.data.find(p => p.id == b.dataset.hapus)));
+}
+
+async function formPasien(p = null) {
+  const v = p || { golongan_darah: "-" };
+  const dokter = (await api("GET", "dokter")).data;
+  const dokterTerpilih = v.id_dokter ?? (dokter.length === 1 ? dokter[0].id : null);
+  const m = bukaModal(`
+    <form id="f" novalidate>
+      <div class="modal-head"><h3>${p ? "Ubah data pasien" : "Tambah pasien baru"}</h3>
+        <p>${p ? "Ubah isian yang perlu saja; isian lain tetap seperti sebelumnya." : "Isian bertanda wajib harus dilengkapi."}</p></div>
+      <div class="modal-body">
+        <div id="dupWarn"></div>
+        <div class="form">
+          <div class="field penuh" data-f="nik"><label for="nik">NIK</label>
+            <input id="nik" name="nik" inputmode="numeric" maxlength="16" placeholder="16 digit angka" value="${esc(v.nik)}" autocomplete="off">
+            <div class="bantu"><span>Sesuai KTP/KK</span><span id="nikHitung">0/16</span></div><div class="galat"></div></div>
+          <div class="field penuh" data-f="nama"><label for="nama">Nama lengkap</label>
+            <input id="nama" name="nama" value="${esc(v.nama)}" autocomplete="off"><div class="galat"></div></div>
+          <div class="field" data-f="tanggal_lahir"><label for="tl">Tanggal lahir</label>
+            <input id="tl" name="tanggal_lahir" type="date" max="${hariIni()}" value="${esc(v.tanggal_lahir)}"><div class="galat"></div></div>
+          <div class="field" data-f="jenis_kelamin"><span class="lbl">Jenis kelamin</span>
+            <div class="radio">
+              <label><input type="radio" name="jenis_kelamin" value="Laki-laki" ${v.jenis_kelamin === "Laki-laki" ? "checked" : ""}> Laki-laki</label>
+              <label><input type="radio" name="jenis_kelamin" value="Perempuan" ${v.jenis_kelamin === "Perempuan" ? "checked" : ""}> Perempuan</label>
+            </div><div class="galat"></div></div>
+          <div class="field" data-f="golongan_darah"><label for="gd">Golongan darah <span class="opsional">(opsional)</span></label>
+            <select id="gd" name="golongan_darah">${["-","A","B","AB","O"].map(g => `<option value="${g}" ${v.golongan_darah === g ? "selected" : ""}>${g === "-" ? "Belum diketahui" : g}</option>`).join("")}</select>
+            <div class="galat"></div></div>
+          <div class="field" data-f="no_telepon"><label for="tel">No. telepon <span class="opsional">(opsional)</span></label>
+            <input id="tel" name="no_telepon" inputmode="tel" value="${esc(v.no_telepon)}"><div class="galat"></div></div>
+          <div class="field penuh" data-f="alamat"><label for="al">Alamat <span class="opsional">(opsional)</span></label>
+            <textarea id="al" name="alamat" rows="2">${esc(v.alamat)}</textarea><div class="galat"></div></div>
+          <div class="field penuh" data-f="id_dokter"><label for="pdk">Dokter penanggung jawab</label>
+            ${pilihanDokter("pdk", dokter, dokterTerpilih)}
+            <div class="bantu"><span>Dokter yang menangani pasien ini; otomatis terisi saat menambah kunjungan</span></div><div class="galat"></div></div>
+          ${panelDokterBaru("pdkBaru")}
+        </div>
+      </div>
+      <div class="modal-foot"><button type="button" class="btn" data-batal>Batal</button>
+        <button type="submit" class="btn btn-utama" id="simpan">${p ? "Simpan perubahan" : "Simpan pasien"}</button></div>
+    </form>`);
+  const nik = $("#nik", m), hit = () => $("#nikHitung", m).textContent = nik.value.length + "/16";
+  nik.oninput = hit; hit();
+  m.querySelectorAll("input, select, textarea").forEach(i => i.addEventListener("input", () => i.closest(".field")?.classList.remove("salah")));
+
+  const pdk = $("#pdk", m);
+  pasangDokterBaru(m, pdk, "pdkBaru");
+
+  let konfirmasiDup = false;
+  // kalau nama / tanggal lahir diubah setelah peringatan, cek duplikasi diulang
+  ["#nama", "#tl"].forEach(s => $(s, m).addEventListener("input", () => {
+    if (!konfirmasiDup) return;
+    konfirmasiDup = false; $("#dupWarn", m).innerHTML = "";
+    $("#simpan", m).textContent = p ? "Simpan perubahan" : "Simpan pasien";
+  }));
+  $("#f", m).onsubmit = async e => {
+    e.preventDefault();
+    if (pdk.value === "__baru") {
+      const f = pdk.closest(".field"); f.classList.add("salah");
+      return $(".galat", f).textContent = "Simpan dokter baru dulu, atau pilih dari daftar.";
+    }
+    const data = Object.fromEntries(new FormData(e.target));
+    data.konfirmasi_duplikat = konfirmasiDup;
+    const r = await api(p ? "PUT" : "POST", p ? "pasien/" + p.id : "pasien", data);
+    m.querySelectorAll(".field").forEach(f => f.classList.remove("salah"));
+    if (r.ok) { tutupModal(); toast(r.pesan); return render(); }
+    if (r.galat) {
+      Object.entries(r.galat).forEach(([k, pesan]) => { const f = m.querySelector(`[data-f="${k}"]`);
+        if (f) { f.classList.add("salah"); $(".galat", f).textContent = pesan; } });
+      m.querySelector(".field.salah input, .field.salah select")?.focus();
+    } else if (r.duplikat) {
+      $("#dupWarn", m).innerHTML = `<div class="peringatan"><b>Indikasi data ganda</b>
+        Sudah ada pasien dengan nama dan tanggal lahir yang sama. Periksa dulu apakah ini orang yang sama:
+        <ul>${r.duplikat.map(d => `<li>${esc(d.nama)} · NIK ${esc(d.nik)} · ${fmtTgl(d.tanggal_lahir)} (ID ${d.id})</li>`).join("")}</ul>
+        <div style="margin-top:8px">Jika memang orang berbeda, tekan <b style="display:inline">Tetap simpan</b>. Jika sama, tekan Batal.</div></div>`;
+      konfirmasiDup = true;
+      $("#simpan", m).textContent = "Tetap simpan";
+      m.querySelector(".modal").scrollTop = 0;
+    } else toast(r.pesan, { galat: true });
+  };
+}
+
+async function hapusPasien(p) {
+  const n = p.jumlah_kunjungan ?? 0;
+  const ok = await konfirmasi({ judul: "Hapus pasien ini?", bahaya: true, tombol: "Ya, hapus",
+    pesan: `<p style="margin:0"><b>${esc(p.nama)}</b> · NIK <span class="mono">${esc(p.nik)}</span></p>`,
+    tambahan: `<div class="info-bahaya">${n ? `${n} riwayat kunjungan pasien ini juga akan ikut terhapus. ` : ""}Data yang dihapus tidak bisa dikembalikan.</div>` });
+  if (!ok) return;
+  const r = await api("DELETE", "pasien/" + p.id);
+  toast(r.pesan, { galat: !r.ok });
+  if (rute().id) location.hash = "#/pasien"; else render();
+}
+
+/* =========================================================================
+   Halaman: Detail pasien + riwayat kunjungan
+   ========================================================================= */
+async function halDetail(id) {
+  const r = await api("GET", "pasien/" + id);
+  if (!r.ok) { $("#konten").innerHTML = `<a class="back" href="#/pasien">← Kembali ke data pasien</a>` + kosong("Pasien tidak ditemukan", "Mungkin datanya sudah dihapus."); return; }
+  const p = r.data, ks = r.kunjungan;
+  $("#konten").innerHTML = `
+    <a class="back" href="#/pasien">← Kembali ke data pasien</a>
+    <div class="card" style="margin-bottom:16px">
+      <div class="card-head"><h2 style="font-size:18px">${esc(p.nama)}</h2><span class="chip">${esc(p.jenis_kelamin)}</span>
+        <div style="flex:1"></div>
+        <button class="btn" id="ubah">${IKON.edit} Ubah</button>
+        <button class="btn btn-tipis merah" id="hapus">${IKON.hapus} Hapus</button></div>
+      <div class="card-body profil">
+        <div><div class="k">NIK</div><div class="v mono">${esc(p.nik)}</div></div>
+        <div><div class="k">Tanggal lahir</div><div class="v">${fmtTgl(p.tanggal_lahir)} (${umur(p.tanggal_lahir)})</div></div>
+        <div><div class="k">Golongan darah</div><div class="v">${esc(p.golongan_darah)}</div></div>
+        <div><div class="k">No. telepon</div><div class="v">${esc(p.no_telepon) || "-"}</div></div>
+        <div class="lebar"><div class="k">Dokter penanggung jawab</div><div class="v">${p.nama_dokter ? esc(p.nama_dokter) + (p.spesialisasi_dokter ? ` <span class="lemah">· ${esc(p.spesialisasi_dokter)}</span>` : "") : '<span class="lemah">Belum diisi, klik Ubah untuk memilih</span>'}</div></div>
+        <div class="lebar"><div class="k">Alamat</div><div class="v">${esc(p.alamat) || "-"}</div></div>
+        <div><div class="k">ID pasien</div><div class="v">${p.id}</div></div>
+        <div><div class="k">Jumlah kunjungan</div><div class="v">${ks.length}</div></div>
+      </div>
+    </div>
+    <div class="card tabel-wrap">
+      <div class="card-head"><h2>Riwayat kunjungan</h2><div style="flex:1"></div>
+        <button class="btn btn-utama" id="catat">${IKON.plus} Tambah kunjungan</button></div>
+      ${ks.length ? `<table><thead><tr><th>Tanggal</th><th>Keluhan</th><th>Diagnosis</th><th>Dokter</th><th>Tindakan / resep</th><th>Catatan</th><th class="kol-aksi">Aksi</th></tr></thead>
+        <tbody>${ks.map(k => `<tr><td style="white-space:nowrap">${fmtTgl(k.tanggal_kunjungan)}</td><td>${esc(k.keluhan) || "-"}</td>
+          <td>${chipDiag(k.kode_icd, k.nama_diagnosis)}</td><td style="white-space:nowrap">${esc(k.nama_dokter) || "-"}</td><td>${esc(k.tindakan) || "-"}</td><td>${esc(k.catatan) || "-"}</td>
+          <td class="aksi"><button class="btn btn-tipis" data-uk="${k.id}" title="Ubah kunjungan">${IKON.edit}</button>
+            <button class="btn btn-tipis merah" data-hk="${k.id}" title="Hapus kunjungan">${IKON.hapus}</button></td></tr>`).join("")}</tbody></table>`
+        : kosong("Belum ada kunjungan", "Klik Tambah kunjungan untuk menambah riwayat.")}
+    </div>`;
+  p.jumlah_kunjungan = ks.length;
+  $("#ubah").onclick = () => formPasien(p);
+  $("#hapus").onclick = () => hapusPasien(p);
+  $("#catat").onclick = () => formKunjungan(p);
+  document.querySelectorAll("[data-uk]").forEach(b => b.onclick = () => formKunjungan(p, ks.find(k => k.id == b.dataset.uk)));
+  document.querySelectorAll("[data-hk]").forEach(b => b.onclick = () => hapusKunjungan(ks.find(k => k.id == b.dataset.hk)));
+}
+
+/* =========================================================================
+   Kunjungan
+   ========================================================================= */
+async function formKunjungan(pasienTetap = null, k = null) {
+  // k diisi saat MENGUBAH kunjungan yang sudah ada; pasiennya tetap, isian lain bisa diubah
+  if (k) pasienTetap = { id: k.id_pasien, nama: pasienTetap?.nama || k.nama, nik: pasienTetap?.nik || k.nik };
+  const v = k || { tanggal_kunjungan: hariIni() };
+  let daftar = [];
+  if (!pasienTetap) {
+    daftar = (await api("GET", "pasien")).data;
+    if (!daftar.length) return toast("Daftarkan pasien terlebih dahulu sebelum mencatat kunjungan.", { galat: true });
+  }
+  const [diag, dokter] = await Promise.all([api("GET", "diagnosis"), api("GET", "dokter")]).then(r => r.map(x => x.data));
+  const dokterTerpilih = k ? k.id_dokter : (pasienTetap?.id_dokter ?? (dokter.length === 1 ? dokter[0].id : null));
+  const m = bukaModal(`
+    <form id="f" novalidate>
+      <div class="modal-head"><h3>${k ? "Ubah data kunjungan" : "Tambah kunjungan"}</h3>
+        <p>${pasienTetap ? `Pasien: <b>${esc(pasienTetap.nama)}</b> · NIK ${esc(pasienTetap.nik)}` : "Pilih pasien yang sudah terdaftar."}</p></div>
+      <div class="modal-body"><div class="form">
+        ${pasienTetap ? `<input type="hidden" name="id_pasien" value="${pasienTetap.id}">` : `
+        <div class="field penuh" data-f="id_pasien"><label for="ps">Pasien</label>
+          <select id="ps" name="id_pasien"><option value="">— Pilih pasien —</option>
+            ${daftar.map(p => `<option value="${p.id}">${esc(p.nama)} · ${esc(p.nik)}</option>`).join("")}</select><div class="galat"></div></div>`}
+        <div class="field" data-f="tanggal_kunjungan"><label for="tk">Tanggal kunjungan</label>
+          <input id="tk" type="date" name="tanggal_kunjungan" max="${hariIni()}" value="${esc(v.tanggal_kunjungan)}"><div class="galat"></div></div>
+        <div class="field" data-f="id_dokter"><label for="dk">Dokter pemeriksa</label>
+          ${pilihanDokter("dk", dokter, dokterTerpilih)}
+          <div class="bantu"><span>Otomatis dokter penanggung jawab pasien; ganti bila diperiksa dokter lain</span></div><div class="galat"></div></div>
+        ${panelDokterBaru("dokterBaru")}
+        <div class="field penuh" data-f="kode_icd"><label for="dg">Diagnosis (ICD-10)</label>
+          <select id="dg" name="kode_icd"><option value="">— Pilih diagnosis —</option>
+            ${diag.map(d => `<option value="${esc(d.kode)}" ${d.kode === v.kode_icd ? "selected" : ""}>${esc(d.nama)} · ${esc(d.kode)}</option>`).join("")}
+            <option value="__baru">＋ Tambahkan penyakit lain…</option></select><div class="galat"></div></div>
+        <div class="field penuh" id="diagBaru" hidden>
+          <div class="kotak-baru">
+            <b>Tambahkan penyakit ke daftar diagnosis</b>
+            <p class="catatan-kecil" style="margin:4px 0 10px">Gunakan kode ICD-10 resmi (cari di icd.who.int/browse10) supaya data tetap terstandar dan tren tidak terpecah.</p>
+            <div class="form">
+              <div class="field" data-f="kode"><label for="dbKode">Kode ICD-10</label>
+                <input id="dbKode" placeholder="mis. K29.7" maxlength="10" autocomplete="off"><div class="galat"></div></div>
+              <div class="field" data-f="nama"><label for="dbNama">Nama penyakit</label>
+                <input id="dbNama" placeholder="mis. Gastritis" maxlength="100" autocomplete="off"><div class="galat"></div></div>
+            </div>
+            <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px">
+              <button type="button" class="btn" data-batal-baru>Batal</button>
+              <button type="button" class="btn btn-utama" data-simpan-baru>Simpan penyakit</button>
+            </div>
+          </div>
+        </div>
+        <div class="field penuh" data-f="keluhan"><label for="kl">Keluhan <span class="opsional">(opsional)</span></label>
+          <textarea id="kl" name="keluhan" rows="2">${esc(v.keluhan)}</textarea></div>
+        <div class="field penuh" data-f="tindakan"><label for="td">Tindakan / resep obat <span class="opsional">(opsional)</span></label>
+          <textarea id="td" name="tindakan" rows="2">${esc(v.tindakan)}</textarea></div>
+        <div class="field penuh" data-f="catatan"><label for="ct">Catatan tambahan <span class="opsional">(opsional)</span></label>
+          <textarea id="ct" name="catatan" rows="2">${esc(v.catatan)}</textarea></div>
+      </div></div>
+      <div class="modal-foot"><button type="button" class="btn" data-batal>Batal</button>
+        <button type="submit" class="btn btn-utama">${k ? "Simpan perubahan" : "Simpan kunjungan"}</button></div>
+    </form>`);
+  m.querySelectorAll("input, select, textarea").forEach(i => i.addEventListener("input", () => i.closest(".field")?.classList.remove("salah")));
+
+  // --- tambah penyakit / dokter baru langsung dari dropdown ---
+  const dg = $("#dg", m), dk = $("#dk", m);
+  pasangTambahCepat(dg, $("#diagBaru", m), () => api("POST", "diagnosis", { kode: $("#dbKode", m).value, nama: $("#dbNama", m).value }),
+    d => [`${d.nama} · ${d.kode}`, d.kode]);
+  pasangDokterBaru(m, dk, "dokterBaru");
+  $("#ps", m)?.addEventListener("change", e => {  // pilih pasien -> dokter penanggung jawabnya langsung terpilih
+    const ps = daftar.find(p => p.id == e.target.value);
+    if (ps?.id_dokter) { dk.value = ps.id_dokter; $("#dokterBaru", m).hidden = true; dk.closest(".field").classList.remove("salah"); }
+  });
+
+  $("#f", m).onsubmit = async e => {
+    e.preventDefault();
+    const belum = [[dk, "Simpan dokter baru dulu, atau pilih dari daftar."], [dg, "Simpan penyakit baru dulu, atau pilih dari daftar."]]
+      .filter(([el]) => el.value === "__baru");
+    belum.forEach(([el, pesan]) => { const f = el.closest(".field"); f.classList.add("salah"); $(".galat", f).textContent = pesan; });
+    if (belum.length) return;
+    const data = Object.fromEntries(new FormData(e.target));
+    const r = k ? await api("PUT", "kunjungan/" + k.id, data) : await api("POST", "kunjungan", data);
+    m.querySelectorAll(".field").forEach(f => f.classList.remove("salah"));
+    if (r.ok) { tutupModal(); toast(r.pesan); return render(); }
+    if (r.galat) Object.entries(r.galat).forEach(([k, pesan]) => { const f = m.querySelector(`[data-f="${k}"]`);
+      if (f) { f.classList.add("salah"); $(".galat", f).textContent = pesan; } });
+    else toast(r.pesan, { galat: true });
+  };
+}
+
+// Dropdown dokter + panel kecil "Tambahkan dokter baru" (dipakai di form pasien dan form kunjungan)
+function pilihanDokter(id, dokter, terpilih) {
+  return `<select id="${id}" name="id_dokter"><option value="">— Pilih dokter —</option>
+    ${dokter.map(d => `<option value="${d.id}" ${d.id == terpilih ? "selected" : ""}>${esc(d.nama)}${d.spesialisasi ? " · " + esc(d.spesialisasi) : ""}</option>`).join("")}
+    <option value="__baru">＋ Tambahkan dokter baru…</option></select>`;
+}
+function panelDokterBaru(id) {
+  return `<div class="field penuh" id="${id}" hidden>
+    <div class="kotak-baru">
+      <b>Tambahkan dokter ke daftar dokter</b>
+      <div class="form" style="margin-top:10px">
+        <div class="field" data-f="nama"><label for="${id}Nama">Nama dokter</label>
+          <input id="${id}Nama" placeholder="mis. dr. Rina Kusuma" maxlength="100" autocomplete="off"><div class="galat"></div></div>
+        <div class="field" data-f="spesialisasi"><label for="${id}Sp">Spesialisasi <span class="opsional">(opsional)</span></label>
+          <input id="${id}Sp" list="saranSpesialisasi" placeholder="mis. Dokter Umum" maxlength="100" autocomplete="off"><div class="galat"></div></div>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px">
+        <button type="button" class="btn" data-batal-baru>Batal</button>
+        <button type="button" class="btn btn-utama" data-simpan-baru>Simpan dokter</button>
+      </div>
+    </div>
+  </div>`;
+}
+function pasangDokterBaru(m, pilih, id) {
+  pasangTambahCepat(pilih, $("#" + id, m), () => api("POST", "dokter", { nama: $(`#${id}Nama`, m).value, spesialisasi: $(`#${id}Sp`, m).value }),
+    d => [d.nama + (d.spesialisasi ? " · " + d.spesialisasi : ""), d.id]);
+}
+
+// Opsi "＋ Tambahkan … baru" di dropdown membuka panel kecil; setelah disimpan, opsi baru langsung terpilih
+function pasangTambahCepat(pilih, panel, kirim, jadiOpsi) {
+  const tutup = (nilai = "") => {
+    panel.hidden = true; pilih.value = nilai;
+    panel.querySelectorAll("input").forEach(i => i.value = "");
+    panel.querySelectorAll(".field").forEach(f => f.classList.remove("salah"));
+  };
+  pilih.addEventListener("change", () => {
+    panel.hidden = pilih.value !== "__baru";
+    if (!panel.hidden) panel.querySelector("input").focus();
+  });
+  panel.querySelector("[data-batal-baru]").onclick = () => { tutup(); pilih.focus(); };
+  const simpan = async () => {
+    const r = await kirim();
+    panel.querySelectorAll(".field").forEach(f => f.classList.remove("salah"));
+    if (r.ok) {
+      const [label, nilai] = jadiOpsi(r.data);
+      pilih.add(new Option(label, nilai), pilih.querySelector('option[value="__baru"]'));
+      tutup(nilai);
+      pilih.closest(".field").classList.remove("salah");
+      return toast(r.pesan);
+    }
+    if (r.galat) Object.entries(r.galat).forEach(([k, pesan]) => { const f = panel.querySelector(`[data-f="${k}"]`);
+      if (f) { f.classList.add("salah"); $(".galat", f).textContent = pesan; } });
+    else toast(r.pesan, { galat: true });
+  };
+  panel.querySelector("[data-simpan-baru]").onclick = simpan;
+  panel.querySelectorAll("input").forEach(i => i.addEventListener("keydown", e => {
+    if (e.key === "Enter") { e.preventDefault(); simpan(); }  // jangan ikut menyimpan kunjungan
+  }));
+}
+
+async function hapusKunjungan(k) {
+  const ok = await konfirmasi({ judul: "Hapus kunjungan ini?", bahaya: true, tombol: "Ya, hapus",
+    pesan: `<p style="margin:0">${fmtTgl(k.tanggal_kunjungan)}${k.nama ? " · " + esc(k.nama) : ""} · ${chipDiag(k.kode_icd, k.nama_diagnosis)}</p>`,
+    tambahan: `<div class="info-bahaya">Data yang dihapus tidak bisa dikembalikan.</div>` });
+  if (!ok) return;
+  const r = await api("DELETE", "kunjungan/" + k.id);
+  toast(r.pesan, { galat: !r.ok });
+  render();
+}
+
+async function halKunjungan() {
+  const r = await api("GET", "kunjungan");
+  $("#konten").innerHTML = `
+    <div class="toolbar"><span class="lemah">Menampilkan ${r.data.length} dari ${r.total} kunjungan (terbaru)</span><div style="flex:1"></div>
+      <button class="btn btn-utama" id="catat">${IKON.plus} Tambah kunjungan</button></div>
+    <div class="card tabel-wrap">${r.data.length ? `<table><thead><tr><th>Tanggal</th><th>Pasien</th><th>Keluhan</th><th>Diagnosis · dokter pemeriksa</th><th>Tindakan / resep</th><th class="kol-aksi">Aksi</th></tr></thead>
+      <tbody>${r.data.map(k => `<tr><td style="white-space:nowrap">${fmtTgl(k.tanggal_kunjungan)}</td>
+        <td><a class="nama" href="#/pasien/${k.id_pasien}">${esc(k.nama)}</a><div class="lemah mono">${esc(k.nik)}</div></td>
+        <td>${esc(k.keluhan) || "-"}</td><td>${chipDiag(k.kode_icd, k.nama_diagnosis)}<div class="lemah" style="margin-top:4px">${esc(k.nama_dokter) || "Dokter belum diisi"}</div></td>
+        <td>${esc(k.tindakan) || "-"}</td>
+        <td class="aksi"><button class="btn btn-tipis" data-uk="${k.id}" title="Ubah kunjungan">${IKON.edit}</button>
+          <button class="btn btn-tipis merah" data-hk="${k.id}" title="Hapus kunjungan">${IKON.hapus}</button></td></tr>`).join("")}</tbody></table>`
+      : kosong("Belum ada kunjungan", "Klik Tambah kunjungan untuk memulai.")}</div>`;
+  $("#catat").onclick = () => formKunjungan();
+  document.querySelectorAll("[data-uk]").forEach(b => b.onclick = () => formKunjungan(null, r.data.find(k => k.id == b.dataset.uk)));
+  document.querySelectorAll("[data-hk]").forEach(b => b.onclick = () => hapusKunjungan(r.data.find(k => k.id == b.dataset.hk)));
+}
+
+/* =========================================================================
+   Daftar diagnosis (ICD-10): tambah, ubah nama, hapus
+   ========================================================================= */
+async function halDiagnosis() {
+  const r = await api("GET", "diagnosis");
+  $("#konten").innerHTML = `
+    <div class="toolbar"><span class="lemah">${r.data.length} diagnosis terdaftar</span><div style="flex:1"></div>
+      <button class="btn btn-utama" id="tambahDg">${IKON.plus} Tambah diagnosis</button></div>
+    <div class="card tabel-wrap"><table><thead><tr><th>Kode ICD-10</th><th>Nama diagnosis</th><th class="num">Dipakai di kunjungan</th><th class="kol-aksi">Aksi</th></tr></thead>
+      <tbody>${r.data.map(d => `<tr><td class="mono">${esc(d.kode)}</td><td>${esc(d.nama)}</td><td class="num">${d.jumlah_kunjungan}</td>
+        <td class="aksi"><button class="btn btn-tipis" data-ud="${esc(d.kode)}" title="Ubah nama">${IKON.edit}</button>
+          <button class="btn btn-tipis merah" data-hd="${esc(d.kode)}" ${d.jumlah_kunjungan ? `disabled title="Tidak bisa dihapus: sudah dipakai di ${d.jumlah_kunjungan} kunjungan"` : 'title="Hapus"'}>${IKON.hapus}</button></td></tr>`).join("")}</tbody></table></div>
+    <p class="catatan-kecil" style="margin-top:10px">Kode ICD-10 adalah primary key sehingga tidak bisa diubah; yang bisa diubah hanya namanya.
+      Diagnosis yang sudah dipakai di kunjungan tidak bisa dihapus (aturan ON DELETE RESTRICT).</p>`;
+  $("#tambahDg").onclick = () => formDiagnosis();
+  document.querySelectorAll("[data-ud]").forEach(b => b.onclick = () => formDiagnosis(r.data.find(d => d.kode === b.dataset.ud)));
+  document.querySelectorAll("[data-hd]").forEach(b => b.onclick = () => hapusDiagnosis(r.data.find(d => d.kode === b.dataset.hd)));
+}
+
+function formDiagnosis(dg = null) {
+  const m = bukaModal(`
+    <form id="f" novalidate>
+      <div class="modal-head"><h3>${dg ? "Ubah nama diagnosis" : "Tambah diagnosis"}</h3>
+        <p>${dg ? "Kode ICD-10 tetap; hanya nama yang diubah." : "Gunakan kode ICD-10 resmi (icd.who.int/browse10)."}</p></div>
+      <div class="modal-body"><div class="form">
+        <div class="field" data-f="kode"><label for="fk">Kode ICD-10</label>
+          <input id="fk" name="kode" maxlength="10" placeholder="mis. B86" autocomplete="off" value="${esc(dg?.kode)}" ${dg ? "disabled" : ""}><div class="galat"></div></div>
+        <div class="field" data-f="nama"><label for="fn">Nama diagnosis</label>
+          <input id="fn" name="nama" maxlength="100" placeholder="mis. Skabies" autocomplete="off" value="${esc(dg?.nama)}"><div class="galat"></div></div>
+      </div></div>
+      <div class="modal-foot"><button type="button" class="btn" data-batal>Batal</button>
+        <button type="submit" class="btn btn-utama">${dg ? "Simpan perubahan" : "Simpan diagnosis"}</button></div>
+    </form>`, "kecil");
+  m.querySelectorAll("input").forEach(i => i.addEventListener("input", () => i.closest(".field")?.classList.remove("salah")));
+  if (dg) setTimeout(() => $("#fn", m).focus(), 40);
+  $("#f", m).onsubmit = async e => {
+    e.preventDefault();
+    const data = { kode: $("#fk", m).value, nama: $("#fn", m).value };
+    const r = dg ? await api("PUT", "diagnosis/" + encodeURIComponent(dg.kode), data) : await api("POST", "diagnosis", data);
+    m.querySelectorAll(".field").forEach(f => f.classList.remove("salah"));
+    if (r.ok) { tutupModal(); toast(r.pesan); return render(); }
+    if (r.galat) Object.entries(r.galat).forEach(([k, pesan]) => { const f = m.querySelector(`[data-f="${k}"]`);
+      if (f) { f.classList.add("salah"); $(".galat", f).textContent = pesan; } });
+    else toast(r.pesan, { galat: true });
+  };
+}
+
+async function hapusDiagnosis(dg) {
+  const ok = await konfirmasi({ judul: "Hapus diagnosis ini?", bahaya: true, tombol: "Ya, hapus",
+    pesan: `<p style="margin:0">${chipDiag(dg.kode, dg.nama)}</p>`,
+    tambahan: `<div class="info-bahaya">Data yang dihapus tidak bisa dikembalikan.</div>` });
+  if (!ok) return;
+  const r = await api("DELETE", "diagnosis/" + encodeURIComponent(dg.kode));
+  toast(r.pesan, { galat: !r.ok });
+  render();
+}
+
+/* =========================================================================
+   Daftar dokter: tambah, ubah, hapus
+   ========================================================================= */
+async function halDokter() {
+  const r = await api("GET", "dokter");
+  $("#konten").innerHTML = `
+    <div class="toolbar"><span class="lemah">${r.data.length} dokter terdaftar</span><div style="flex:1"></div>
+      <button class="btn btn-utama" id="tambahDk">${IKON.plus} Tambah dokter</button></div>
+    <div class="card tabel-wrap">${r.data.length ? `<table><thead><tr><th style="width:60px">ID</th><th>Nama dokter</th><th>Spesialisasi</th><th class="num">Pasien</th><th class="num">Kunjungan</th><th class="kol-aksi">Aksi</th></tr></thead>
+      <tbody>${r.data.map(d => `<tr><td class="mono">${d.id}</td><td>${esc(d.nama)}</td><td>${esc(d.spesialisasi) || "-"}</td><td class="num">${d.jumlah_pasien}</td><td class="num">${d.jumlah_kunjungan}</td>
+        <td class="aksi"><button class="btn btn-tipis" data-udk="${d.id}" title="Ubah">${IKON.edit}</button>
+          <button class="btn btn-tipis merah" data-hdk="${d.id}" ${d.jumlah_pasien || d.jumlah_kunjungan ? `disabled title="Tidak bisa dihapus: masih tercatat di data pasien/kunjungan"` : 'title="Hapus"'}>${IKON.hapus}</button></td></tr>`).join("")}</tbody></table>`
+      : kosong("Belum ada dokter", "Klik Tambah dokter, atau tambahkan langsung dari form kunjungan.")}</div>
+    <p class="catatan-kecil" style="margin-top:10px">Setiap pasien punya <b>dokter penanggung jawab</b> (dipilih di data pasien).
+      Saat mencatat kunjungan, dokter itu otomatis terpilih sebagai <b>dokter pemeriksa</b> dan bisa diganti bila pasien diperiksa dokter lain.
+      Dokter yang masih tercatat di data pasien atau kunjungan tidak bisa dihapus (aturan ON DELETE RESTRICT).</p>`;
+  $("#tambahDk").onclick = () => formDokter();
+  document.querySelectorAll("[data-udk]").forEach(b => b.onclick = () => formDokter(r.data.find(d => d.id == b.dataset.udk)));
+  document.querySelectorAll("[data-hdk]").forEach(b => b.onclick = () => hapusDokter(r.data.find(d => d.id == b.dataset.hdk)));
+}
+
+function formDokter(dk = null) {
+  const m = bukaModal(`
+    <form id="f" novalidate>
+      <div class="modal-head"><h3>${dk ? "Ubah data dokter" : "Tambah dokter"}</h3>
+        <p>Dokter ini akan muncul di pilihan dokter pada form pasien dan form kunjungan.</p></div>
+      <div class="modal-body"><div class="form">
+        <div class="field penuh" data-f="nama"><label for="fdn">Nama dokter (beserta gelar)</label>
+          <input id="fdn" name="nama" maxlength="100" placeholder="mis. dr. Rina Kusuma" autocomplete="off" value="${esc(dk?.nama)}"><div class="galat"></div></div>
+        <div class="field penuh" data-f="spesialisasi"><label for="fds">Spesialisasi <span class="opsional">(opsional)</span></label>
+          <input id="fds" name="spesialisasi" list="saranSpesialisasi" maxlength="100" placeholder="mis. Dokter Umum" autocomplete="off" value="${esc(dk?.spesialisasi)}"><div class="galat"></div></div>
+      </div></div>
+      <div class="modal-foot"><button type="button" class="btn" data-batal>Batal</button>
+        <button type="submit" class="btn btn-utama">${dk ? "Simpan perubahan" : "Simpan dokter"}</button></div>
+    </form>`, "kecil");
+  m.querySelectorAll("input").forEach(i => i.addEventListener("input", () => i.closest(".field")?.classList.remove("salah")));
+  setTimeout(() => $("#fdn", m).focus(), 40);
+  $("#f", m).onsubmit = async e => {
+    e.preventDefault();
+    const data = Object.fromEntries(new FormData(e.target));
+    const r = dk ? await api("PUT", "dokter/" + dk.id, data) : await api("POST", "dokter", data);
+    m.querySelectorAll(".field").forEach(f => f.classList.remove("salah"));
+    if (r.ok) { tutupModal(); toast(r.pesan); return render(); }
+    if (r.galat) Object.entries(r.galat).forEach(([k, pesan]) => { const f = m.querySelector(`[data-f="${k}"]`);
+      if (f) { f.classList.add("salah"); $(".galat", f).textContent = pesan; } });
+    else toast(r.pesan, { galat: true });
+  };
+}
+
+async function hapusDokter(dk) {
+  const ok = await konfirmasi({ judul: "Hapus dokter ini?", bahaya: true, tombol: "Ya, hapus",
+    pesan: `<p style="margin:0"><b>${esc(dk.nama)}</b>${dk.spesialisasi ? " · " + esc(dk.spesialisasi) : ""}</p>`,
+    tambahan: `<div class="info-bahaya">Data yang dihapus tidak bisa dikembalikan.</div>` });
+  if (!ok) return;
+  const r = await api("DELETE", "dokter/" + dk.id);
+  toast(r.pesan, { galat: !r.ok });
+  render();
+}
+
+/* =========================================================================
+   Laporan & ekspor
+   ========================================================================= */
+let bulanLaporan = "";
+async function halLaporan() {
+  const r = await api("GET", "laporan?bulan=" + encodeURIComponent(bulanLaporan));
+  const maks = Math.max(1, ...r.data.map(x => x.jumlah));
+  const label = bulanLaporan ? `${BULAN_PANJANG[+bulanLaporan.slice(5) - 1]} ${bulanLaporan.slice(0, 4)}` : "Semua data";
+  $("#konten").innerHTML = `
+    <div class="toolbar">
+      <label class="lemah" for="bln">Filter bulan</label>
+      <input type="month" id="bln" value="${esc(bulanLaporan)}" style="padding:8px 10px;border:1px solid var(--line-strong);border-radius:8px;background:#fff">
+      <button class="btn" id="semua" ${bulanLaporan ? "" : "disabled"}>Tampilkan semua</button>
+    </div>
+    <div class="card tabel-wrap">
+      <div class="card-head"><h2>Rekap diagnosis · ${esc(label)}</h2><div style="flex:1"></div><span class="lemah">Total ${r.total} kunjungan</span></div>
+      ${r.data.length ? `<table><thead><tr><th style="width:40px">#</th><th>Kode</th><th>Diagnosis</th><th class="num">Jumlah kasus</th><th class="num">Persentase</th><th style="width:34%"></th></tr></thead>
+        <tbody>${r.data.map((x, i) => `<tr><td class="lemah">${i + 1}</td><td class="mono">${esc(x.kode)}</td><td>${esc(x.nama)}</td><td class="num"><b>${x.jumlah}</b></td>
+          <td class="num">${(x.jumlah / r.total * 100).toFixed(1).replace(".", ",")}%</td>
+          <td><div class="bar-track"><div class="bar-fill" style="width:${x.jumlah / maks * 100}%"></div></div></td></tr>`).join("")}</tbody></table>`
+        : kosong("Tidak ada data", bulanLaporan ? "Tidak ada kunjungan pada bulan ini." : "Belum ada kunjungan yang dicatat.")}
+    </div>`;
+  $("#bln").onchange = e => { bulanLaporan = e.target.value; halLaporan(); };
+  $("#semua").onclick = () => { bulanLaporan = ""; halLaporan(); };
+}
+
+async function halData() {
+  const info = await api("GET", "info");
+  $("#konten").innerHTML = `
+    <div class="info-bar" style="margin-bottom:16px">Basis data yang dipakai: <b style="margin-left:4px">${esc(info.basis_data)}</b></div>
+    <div class="ekspor">
+      <div class="card"><div class="card-body"><h2 style="margin:0;font-size:16px">Data pasien</h2>
+        <p>Seluruh identitas pasien: NIK, nama, tanggal lahir, jenis kelamin, golongan darah, alamat, telepon.</p>
+        <a class="btn btn-utama" href="api/ekspor/pasien.csv" download>${IKON.unduh} Unduh pasien.csv</a></div></div>
+      <div class="card"><div class="card-body"><h2 style="margin:0;font-size:16px">Data kunjungan</h2>
+        <p>Seluruh riwayat kunjungan beserta NIK dan nama pasien, urut berdasarkan tanggal.</p>
+        <a class="btn btn-utama" href="api/ekspor/kunjungan.csv" download>${IKON.unduh} Unduh kunjungan.csv</a></div></div>
+    </div>
+    <p class="lemah" style="margin-top:14px">File CSV bisa langsung dibuka di Microsoft Excel atau Google Sheets. Yang diunduh adalah data ${esc(info.label_mode)}.</p>
+    ${info.mode === "demo" ? `
+    <div class="card" style="margin-top:22px;border-color:#f5d9a8">
+      <div class="card-body"><h2 style="margin:0;font-size:16px">Reset data demo</h2>
+        <p class="lemah" style="margin:6px 0 12px">Mengembalikan data Mode Demo / RS Coba ke data simulasi awal: 600 pasien dan sekitar 4.500 kunjungan selama 36 bulan,
+          dengan pola musiman (ISPA dan dengue naik di musim hujan), tren naik perlahan pada hipertensi dan diabetes, dan satu lonjakan diare pada ${labelBulanPanjang(info.bulan_lengkap)}.
+          Perubahan yang dibuat saat latihan akan hilang. <b>Data Mode Operasional Riil tidak tersentuh.</b></p>
+        <button class="btn" id="resetDemo">Reset data demo</button></div></div>` : `
+    <div class="card" style="margin-top:22px">
+      <div class="card-body"><h2 style="margin:0;font-size:16px">Data simulasi untuk uji coba &amp; presentasi</h2>
+        <p class="lemah" style="margin:6px 0 12px">Data simulasi tidak bisa dimuat di mode ini, supaya data pasien riil tidak pernah terhapus.
+          Data simulasi tersedia di Mode Demo / RS Coba, yang memakai database terpisah.</p>
+        <button class="btn" data-ke-demo>Pindah ke Mode Demo / RS Coba</button></div></div>`}`;
+  $("#resetDemo")?.addEventListener("click", resetDemo);
+}
+
+async function resetDemo() {
+  const ok = await konfirmasi({ judul: "Reset data demo?", tombol: "Ya, reset",
+    pesan: `<p style="margin:0">Data Mode Demo / RS Coba dikembalikan ke data simulasi awal. Perubahan saat latihan akan hilang.</p>`,
+    tambahan: `<div class="info-bar" style="margin-top:10px">Data Mode Operasional Riil tidak ikut terhapus.</div>` });
+  if (!ok) return;
+  toast("Menyiapkan data simulasi...");
+  const r = await api("POST", "demo/reset");
+  toast(r.pesan, { galat: !r.ok });
+  if (r.ok) location.hash = "#/tren";
+}
+
+/* =========================================================================
+   Sakelar Mode Operasional Riil / Mode Demo (database terpisah)
+   ========================================================================= */
+let MODE = "riil";
+function bacaMode() { return /(?:^|;\s*)rekamedis_mode=demo(?:;|$)/.test(document.cookie) ? "demo" : "riil"; }
+function terapkanMode(m) {
+  MODE = m;
+  document.body.classList.toggle("mode-demo", m === "demo");
+  document.querySelectorAll(".mode-switch button").forEach(b => {
+    b.classList.toggle("aktif", b.dataset.mode === m); b.setAttribute("aria-pressed", b.dataset.mode === m); });
+}
+async function gantiMode(m) {
+  // cookie dikirim otomatis di setiap permintaan (termasuk unduh CSV), server memilih database dari sini
+  document.cookie = `rekamedis_mode=${m}; path=/; max-age=31536000; SameSite=Lax`;
+  terapkanMode(m);
+  Object.assign(tren, { bulan: "", rasio: null, minimal: null, kode: null, slot: {}, demo: "" });
+  kataCari = ""; bulanLaporan = "";
+  if (m === "demo") await siapkanDemo();
+  if (rute().hal === "pasien" && rute().id) location.hash = "#/pasien"; else render();
+  toast(m === "demo" ? "Masuk Mode Demo / RS Coba." : "Masuk Mode Operasional Riil.");
+}
+async function siapkanDemo() {
+  const r = await api("POST", "demo/siapkan");
+  if (r.ok && r.diisi) toast(r.pesan);
+  else if (!r.ok) toast(r.pesan, { galat: true });
+}
+document.querySelectorAll(".mode-switch button").forEach(b => b.onclick = () => { if (b.dataset.mode !== MODE) gantiMode(b.dataset.mode); });
+document.addEventListener("click", e => {
+  const t = e.target.closest("[data-ke-demo]");
+  if (t) { e.preventDefault(); gantiMode("demo"); }
+});
+
+/* =========================================================================
+   Halaman: Tren penyakit (proposal 3.3)
+   ========================================================================= */
+const WARNA = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4"];  // urutan tetap, tidak diputar
+const MAKS_SERI = 5;
+const tren = { bulan: "", rasio: null, minimal: null, kode: null, slot: {}, demo: "" };
+
+function slotWarna(kodeList) {
+  // warna mengikuti diagnosisnya, bukan urutannya: diagnosis yang tetap dipilih tidak berganti warna
+  Object.keys(tren.slot).forEach(k => { if (!kodeList.includes(k)) delete tren.slot[k]; });
+  kodeList.forEach(k => { if (!(k in tren.slot)) { const pakai = Object.values(tren.slot);
+    tren.slot[k] = [0, 1, 2, 3, 4].find(i => !pakai.includes(i)); } });
+  return k => WARNA[tren.slot[k]];
+}
+const fmtAngka = v => String(Math.round(v * 10) / 10).replace(".", ",");
+
+async function halTren() {
+  if (!tren.bulan) { const i = await api("GET", "info"); tren.bulan = i.bulan_lengkap; tren.rasio = i.rasio; tren.minimal = i.minimal; tren.bulanLengkap = i.bulan_lengkap; }
+  const q = `bulan=${tren.bulan}&rasio=${tren.rasio}&minimal=${tren.minimal}`;
+  const rk = await api("GET", "tren/ringkasan?" + q);
+  if (!rk.ok) { toast(rk.pesan, { galat: true }); return; }
+  if (!tren.kode) {  // default: diagnosis yang melonjak dulu, lalu yang kasusnya terbanyak bulan ini
+    const urut = [...rk.data.filter(x => x.lonjakan), ...[...rk.data].filter(x => !x.lonjakan).sort((a, b) => b.kt - a.kt)];
+    tren.kode = urut.slice(0, 4).map(x => x.kode);
+  }
+  const sr = await api("GET", "tren?" + q + (tren.kode.length ? "&kode=" + encodeURIComponent(tren.kode.join(",")) : ""));
+  if (!sr.ok) { toast(sr.pesan, { galat: true }); return; }
+  const data = rk.data, seri = sr.data;
+  tren.kode = seri.seri.map(s => s.kode);
+  const warna = slotWarna(tren.kode);
+  const lonjak = data.filter(x => x.lonjakan);
+  const totT = data.reduce((a, x) => a + x.kt, 0), totT1 = data.reduce((a, x) => a + x.kt1, 0);
+  if (!tren.demo || !data.some(x => x.kode === tren.demo)) tren.demo = (lonjak[0] || data[0] || {}).kode || "";
+  const belumLengkap = tren.bulan > tren.bulanLengkap;
+  const belumDinilai = data.length && !data[0].dinilai;
+
+  $("#konten").innerHTML = `
+    <div class="kontrol">
+      <div class="field"><label for="tb">Bulan analisis</label><input type="month" id="tb" value="${tren.bulan}"></div>
+      <div class="field"><label for="tr">Rasio lonjakan (×)</label><input type="number" id="tr" min="1" max="10" step="0.1" value="${tren.rasio}"></div>
+      <div class="field"><label for="tm">Minimal kasus</label><input type="number" id="tm" min="1" max="1000" step="1" value="${tren.minimal}"></div>
+      <button class="btn" id="terap">Terapkan</button>
+      <button class="btn btn-tipis" id="reset">Kembalikan default</button>
+    </div>
+    ${belumLengkap ? `<div class="info-bar">${labelBulanPanjang(tren.bulan)} belum berakhir, sehingga jumlah kasusnya belum lengkap dan perbandingannya bisa menyesatkan.</div>` : ""}
+    ${belumDinilai ? `<div class="info-bar">Data tiga bulan sebelum ${labelBulanPanjang(tren.bulan)} belum tersedia, jadi penanda lonjakan belum dinilai untuk bulan ini.</div>` : ""}
+    <div class="stats" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+      <div class="card stat"><div class="label">Indikasi lonjakan · ${labelBulan(tren.bulan)}</div>
+        <div class="angka" style="${lonjak.length ? "color:var(--crit)" : ""}">${lonjak.length}</div>
+        <div class="sub">${lonjak.length ? lonjak.map(x => esc(x.nama)).join(", ") : "tidak ada diagnosis yang melewati ambang"}</div></div>
+      <div class="card stat"><div class="label">Total kunjungan · ${labelBulan(tren.bulan)}</div><div class="angka">${totT}</div>
+        <div class="sub">${totT1 ? `${totT >= totT1 ? "naik" : "turun"} ${fmtAngka(Math.abs(totT - totT1) / totT1 * 100)}% dari ${labelBulan(geserBulan(tren.bulan, -1))} (${totT1})` : "—"}</div></div>
+      <div class="card stat"><div class="label">Aturan penanda lonjakan</div>
+        <div style="font-size:15px;font-weight:600;padding:8px 0 2px">K(t) ≥ ${fmtAngka(tren.rasio)} × rata-rata 3 bulan sebelumnya</div>
+        <div class="sub">dan minimal ${tren.minimal} kasus dalam sebulan</div></div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+      <div class="card-head"><h2>Tren bulanan · ${labelBulan(seri.bulan[0])} – ${labelBulan(seri.bulan.at(-1))}</h2></div>
+      <div class="card-body">
+        <div class="legend" id="legend">${seri.seri.map(s => `<button data-lepas="${esc(s.kode)}" title="Klik untuk menyembunyikan">
+          <span class="sw" style="background:${warna(s.kode)}"></span>${esc(s.nama)}<span class="lemah">×</span></button>`).join("")}</div>
+        <div class="chart-wrap" id="grafik" style="margin-top:10px"></div>
+        <p class="catatan-kecil">Lingkaran merah = bulan yang memenuhi aturan lonjakan. Tambah diagnosis lain ke grafik dengan mengeklik barisnya di tabel di bawah (maksimal ${MAKS_SERI}).</p>
+      </div>
+    </div>
+
+    <div class="card tabel-wrap" style="margin-bottom:16px">
+      <div class="card-head"><h2>Ringkasan per diagnosis · ${labelBulanPanjang(tren.bulan)}</h2></div>
+      ${data.length ? `<table><thead><tr><th>Kode</th><th>Diagnosis</th><th class="num">${labelBulan(tren.bulan)}</th>
+        <th class="num">${labelBulan(geserBulan(tren.bulan, -1))}</th><th class="num">Perubahan</th><th class="num">Rata-rata 3 bln</th>
+        <th class="num">Ambang</th><th>Status</th></tr></thead>
+        <tbody>${data.map(x => `<tr class="klik" data-tambah="${esc(x.kode)}" title="Klik untuk menampilkan di grafik">
+          <td class="mono">${esc(x.kode)}</td><td>${tren.kode.includes(x.kode) ? `<span class="sw" style="background:${warna(x.kode)};margin-right:6px"></span>` : ""}${esc(x.nama)}</td>
+          <td class="num"><b>${x.kt}</b></td><td class="num">${x.kt1}</td>
+          <td class="num">${x.perubahan === null ? (x.kt ? '<span class="lemah">kasus baru</span>' : "–") : (x.perubahan > 0 ? "+" : "") + fmtAngka(x.perubahan) + "%"}</td>
+          <td class="num">${fmtAngka(x.baseline)}</td><td class="num">${x.dinilai ? fmtAngka(Math.max(x.ambang, tren.minimal)) : "–"}</td>
+          <td>${badgeStatus(x)}</td></tr>`).join("")}</tbody></table>`
+        : kosong("Belum ada data", "Tidak ada kunjungan pada bulan ini dan tiga bulan sebelumnya.")}
+    </div>
+
+    <div class="card" style="margin-bottom:16px" id="kartuPrediksi"></div>
+    <div class="card tabel-wrap" style="margin-bottom:16px" id="tabelPrediksi"></div>
+
+    <div class="card">
+      <div class="card-head"><h2>Sebaran kasus menurut umur &amp; jenis kelamin</h2><div style="flex:1"></div>
+        <div class="pilih-diag"><label class="lemah" for="dm">Diagnosis</label>
+          <select id="dm"><option value="">Semua diagnosis</option>${data.map(x => `<option value="${esc(x.kode)}" ${x.kode === tren.demo ? "selected" : ""}>${esc(x.nama)}</option>`).join("")}</select></div></div>
+      <div class="card-body"><div class="chart-wrap" id="demo"></div></div>
+    </div>`;
+
+  gambarTren($("#grafik"), seri, warna);
+  muatDemografi();
+  if (!tren.pred || !data.some(x => x.kode === tren.pred)) tren.pred = tren.kode[0] || (data[0] || {}).kode || "";
+  muatPrediksi(data);
+  muatRingkasanPrediksi();
+  const baca = () => { tren.bulan = $("#tb").value || tren.bulan; tren.rasio = $("#tr").value; tren.minimal = $("#tm").value; halTren(); };
+  $("#terap").onclick = baca; $("#tb").onchange = baca;
+  $("#reset").onclick = () => { tren.bulan = ""; tren.kode = null; halTren(); };
+  document.querySelectorAll("[data-lepas]").forEach(b => b.onclick = () => {
+    tren.kode = tren.kode.filter(k => k !== b.dataset.lepas);
+    if (!tren.kode.length) tren.kode = null;
+    halTren(); });
+  document.querySelectorAll("[data-tambah]").forEach(tr => tr.onclick = () => {
+    const k = tr.dataset.tambah;
+    if (tren.kode.includes(k)) return;
+    if (tren.kode.length >= MAKS_SERI) return toast(`Maksimal ${MAKS_SERI} diagnosis di grafik. Hapus salah satu lewat tombol × di atas grafik.`);
+    tren.kode = [...tren.kode, k]; halTren(); });
+  $("#dm").onchange = e => { tren.demo = e.target.value; muatDemografi(); };
+}
+
+function badgeStatus(x) {
+  if (x.status === "lonjakan") return '<span class="status lonjakan">▲ Lonjakan</span>';
+  return { baru: '<span class="status baru">● Kasus baru</span>', naik: '<span class="status naik">↑ Naik</span>',
+           turun: '<span class="status turun">↓ Turun</span>', stabil: '<span class="status stabil">= Stabil</span>' }[x.status];
+}
+
+function geserBulan(ym, n) { const t = +ym.slice(0, 4) * 12 + (+ym.slice(5, 7) - 1) + n;
+  return `${Math.floor(t / 12)}-${String(t % 12 + 1).padStart(2, "0")}`; }
+
+function skalaY(maks) {  // angka sumbu y yang "bulat"
+  const kasar = maks / 4, p = Math.pow(10, Math.floor(Math.log10(kasar || 1)));
+  const langkah = [1, 2, 5, 10].map(x => x * p).find(x => x >= kasar) || p * 10;
+  return { atas: Math.max(langkah, Math.ceil(maks / langkah) * langkah), langkah };
+}
+
+function gambarTren(el, seri, warna) {
+  if (!seri.seri.length) { el.innerHTML = kosong("Belum ada data", "Tidak ada kunjungan pada 12 bulan ini."); return; }
+  const W = 760, H = 300, L = 40, R = 150, T = 14, B = 34, n = seri.bulan.length;
+  const maks = Math.max(1, ...seri.seri.flatMap(s => s.nilai));
+  const { atas, langkah } = skalaY(maks);
+  const x = i => L + (W - L - R) * (n === 1 ? 0.5 : i / (n - 1));
+  const y = v => T + (H - T - B) * (1 - v / atas);
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Grafik tren bulanan kasus per diagnosis">`;
+  for (let v = 0; v <= atas; v += langkah)
+    svg += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="${v ? "#eef1f0" : "#c9d3d0"}"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
+  seri.bulan.forEach((b, i) => { if (n <= 12 || i % 2 === 0)
+    svg += `<text x="${x(i)}" y="${H - 12}" text-anchor="middle">${BULAN[+b.slice(5, 7) - 1]}${b.slice(5, 7) === "01" || i === 0 ? " " + b.slice(2, 4) : ""}</text>`; });
+  svg += `<line id="xh" x1="0" x2="0" y1="${T}" y2="${H - B}" stroke="#8a9794" stroke-dasharray="3 3" visibility="hidden"/>`;
+  seri.seri.forEach(s => {
+    const c = warna(s.kode);
+    svg += `<polyline fill="none" stroke="${c}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="${s.nilai.map((v, i) => `${x(i)},${y(v)}`).join(" ")}"/>`;
+    s.nilai.forEach((v, i) => {
+      svg += s.lonjakan[i]
+        ? `<circle cx="${x(i)}" cy="${y(v)}" r="7.5" fill="#fff" stroke="var(--crit)" stroke-width="2.5"/><circle cx="${x(i)}" cy="${y(v)}" r="3.5" fill="${c}"/>`
+        : `<circle cx="${x(i)}" cy="${y(v)}" r="3" fill="${c}" stroke="#fff" stroke-width="1.5"/>`;
+    });
+  });
+  // label langsung di ujung garis, digeser agar tidak bertumpuk
+  const ujung = seri.seri.map(s => ({ s, yy: y(s.nilai.at(-1)) })).sort((a, b) => a.yy - b.yy);
+  for (let i = 1; i < ujung.length; i++) if (ujung[i].yy - ujung[i - 1].yy < 15) ujung[i].yy = ujung[i - 1].yy + 15;
+  ujung.forEach(({ s, yy }) => { const nm = s.nama.length > 20 ? s.nama.slice(0, 19) + "…" : s.nama;
+    svg += `<text x="${W - R + 10}" y="${yy + 4}" style="fill:var(--ink)">${esc(nm)}</text>`; });
+  // area hover per bulan
+  seri.bulan.forEach((b, i) => { const lebar = (W - L - R) / Math.max(1, n - 1);
+    svg += `<rect data-i="${i}" x="${x(i) - lebar / 2}" y="${T}" width="${lebar}" height="${H - T - B}" fill="transparent"/>`; });
+  svg += "</svg>";
+  el.innerHTML = svg + '<div class="tip"></div>';
+  const tip = $(".tip", el), xh = $("#xh", el), svgEl = $("svg", el);
+  el.querySelectorAll("rect[data-i]").forEach(r => {
+    r.addEventListener("mouseenter", () => {
+      const i = +r.dataset.i;
+      xh.setAttribute("x1", x(i)); xh.setAttribute("x2", x(i)); xh.setAttribute("visibility", "visible");
+      tip.innerHTML = `<div class="t">${labelBulanPanjang(seri.bulan[i])}</div>` + [...seri.seri].sort((a, b) => b.nilai[i] - a.nilai[i]).map(s =>
+        `<div class="r"><span class="sw" style="background:${warna(s.kode)}"></span><span>${esc(s.nama)}${s.lonjakan[i] ? ' <b style="color:var(--crit)">▲ lonjakan</b>' : ""}</span><span>${s.nilai[i]}</span></div>`).join("");
+      tip.style.display = "block";
+      const skala = svgEl.getBoundingClientRect().width / W, px = x(i) * skala;
+      tip.style.left = (px + 14 + tip.offsetWidth > el.clientWidth ? px - tip.offsetWidth - 14 : px + 14) + "px";
+      tip.style.top = "10px";
+    });
+  });
+  svgEl.addEventListener("mouseleave", () => { tip.style.display = "none"; xh.setAttribute("visibility", "hidden"); });
+}
+
+
+/* =========================================================================
+   Prediksi 3 bulan ke depan (proposal 3.4)
+   ========================================================================= */
+async function muatPrediksi(daftar) {
+  const el = $("#kartuPrediksi"); if (!el) return;
+  const r = await api("GET", `tren/prediksi?bulan=${tren.bulan}&kode=${encodeURIComponent(tren.pred)}`);
+  if (!r.ok) { el.innerHTML = `<div class="card-body">${kosong("Prediksi belum tersedia", r.pesan)}</div>`; return; }
+  const d = r.data, pilihan = daftar.map(x => `<option value="${esc(x.kode)}" ${x.kode === tren.pred ? "selected" : ""}>${esc(x.nama)}</option>`).join("");
+  const kepala = `<div class="card-head"><h2>Prediksi 3 bulan ke depan · ${labelBulan(d.bulan_prediksi[0])} – ${labelBulan(d.bulan_prediksi.at(-1))}</h2>
+    <div style="flex:1"></div><div class="pilih-diag"><label class="lemah" for="pd">Diagnosis</label><select id="pd">${pilihan}</select></div></div>`;
+  if (!d.cukup) {
+    el.innerHTML = kepala + `<div class="card-body">${kosong("Data belum cukup", `Prediksi membutuhkan riwayat minimal ${d.min_riwayat} bulan; saat ini baru ${d.aktual.length} bulan.`)}</div>`;
+  } else {
+    const ev = d.evaluasi, pilih = d.terpilih, e = ev[pilih], naif = ev.naif;
+    const fp = v => String(+v.toFixed(2)).replace(".", ",");
+    const par = d.parameter, parTeks = pilih === "hw" ? `α=${fp(par.alfa)}, β=${fp(par.beta)}, γ=${fp(par.gamma)}` : `α=${fp(par.alfa)}`;
+    const lebihBaik = naif && naif.mae > 0 ? Math.round((1 - e.mae / naif.mae) * 100) : null;
+    el.innerHTML = kepala + `<div class="card-body">
+      <div class="prediksi-info">
+        <div>
+          <div class="angka-prediksi">${d.ramalan.map((p, i) => `<div><span>${labelBulan(d.bulan_prediksi[i])}</span><b>${Math.round(p.prediksi)}</b>
+            <span>rentang ${Math.round(p.bawah)}–${Math.round(p.atas)} kasus</span></div>`).join("")}</div>
+          <p style="margin:0 0 6px">Metode terpilih: <b>${esc(d.nama_metode[pilih])}</b> <span class="lemah">(${parTeks})</span>.</p>
+          <p class="lemah" style="margin:0">Pada uji ${e.n_uji} bulan terakhir, prediksi rata-rata meleset <b>±${fmtAngka(e.mae)} kasus/bulan</b>${e.wape !== null ? ` (${fmtAngka(e.wape)}% dari jumlah kasus)` : ""}${lebihBaik !== null ? lebihBaik >= 0 ? `, ${lebihBaik}% lebih akurat daripada metode naif` : `; metode naif kebetulan ${-lebihBaik}% lebih akurat pada periode ini` : ""}.</p>
+        </div>
+        <table class="metode-tbl"><thead><tr><th>Metode</th><th class="num">MAE</th><th class="num">WAPE</th></tr></thead><tbody>
+          ${Object.keys(d.nama_metode).map(m => `<tr><td>${esc(d.nama_metode[m])} ${m === pilih ? '<span class="badge-pilih">dipakai</span>' : ""}</td>
+            <td class="num">${ev[m] ? fmtAngka(ev[m].mae) : '<span class="lemah" title="Butuh riwayat minimal 36 bulan">–</span>'}</td>
+            <td class="num">${ev[m] && ev[m].wape !== null ? fmtAngka(ev[m].wape) + "%" : "–"}</td></tr>`).join("")}
+        </tbody></table>
+      </div>
+      <div class="chart-wrap" id="grafikPrediksi" style="margin-top:14px"></div>
+      <p class="catatan-kecil">Garis putus-putus = prediksi; area arsir = rentang perkiraan ±95%. ${d.hw_tersedia ? "" : "Metode Holt-Winters (musiman) baru dapat diuji setelah riwayat data mencapai 36 bulan."} Prediksi adalah perkiraan statistik dari data kunjungan klinik ini, bukan kepastian.</p>
+    </div>`;
+    gambarPrediksi($("#grafikPrediksi"), d);
+  }
+  $("#pd").onchange = ev2 => { tren.pred = ev2.target.value; muatPrediksi(daftar); };
+}
+
+function gambarPrediksi(el, d) {
+  const n = Math.min(24, d.aktual.length), bAkt = d.bulan.slice(-n), yAkt = d.aktual.slice(-n);
+  const bulan = [...bAkt, ...d.bulan_prediksi], N = bulan.length;
+  const W = 760, H = 270, L = 40, R = 20, T = 14, B = 34;
+  const maks = Math.max(1, ...yAkt, ...d.ramalan.map(p => p.atas));
+  const { atas, langkah } = skalaY(maks);
+  const x = i => L + (W - L - R) * i / (N - 1), y = v => T + (H - T - B) * (1 - v / atas);
+  const c = "#2a78d6";
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Grafik jumlah kasus aktual dan prediksi ${esc(d.nama)}">`;
+  for (let v = 0; v <= atas; v += langkah)
+    svg += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="${v ? "#eef1f0" : "#c9d3d0"}"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
+  svg += `<rect x="${x(n - 1)}" y="${T}" width="${x(N - 1) - x(n - 1) + 6}" height="${H - T - B}" fill="#f4f8fd"/>`;
+  svg += `<text x="${x(n - 1) + 6}" y="${T + 12}" style="font-size:11.5px;fill:var(--muted)">Prediksi</text>`;
+  bulan.forEach((b, i) => { if (i % 3 === 0 || i >= n)
+    svg += `<text x="${x(i)}" y="${H - 12}" text-anchor="middle">${BULAN[+b.slice(5, 7) - 1]}${b.slice(5, 7) === "01" || i === 0 ? " " + b.slice(2, 4) : ""}</text>`; });
+  const pita = [[n - 1, yAkt.at(-1), yAkt.at(-1)], ...d.ramalan.map((p, k) => [n + k, p.bawah, p.atas])];
+  svg += `<polygon fill="${c}" fill-opacity=".14" points="${pita.map(([i, , a]) => `${x(i)},${y(a)}`).join(" ")} ${[...pita].reverse().map(([i, b]) => `${x(i)},${y(b)}`).join(" ")}"/>`;
+  svg += `<polyline fill="none" stroke="${c}" stroke-width="2" stroke-linejoin="round" points="${yAkt.map((v, i) => `${x(i)},${y(v)}`).join(" ")}"/>`;
+  svg += `<polyline fill="none" stroke="${c}" stroke-width="2" stroke-dasharray="5 4" points="${[[n - 1, yAkt.at(-1)], ...d.ramalan.map((p, k) => [n + k, p.prediksi])].map(([i, v]) => `${x(i)},${y(v)}`).join(" ")}"/>`;
+  yAkt.forEach((v, i) => svg += `<circle cx="${x(i)}" cy="${y(v)}" r="3" fill="${c}" stroke="#fff" stroke-width="1.5"/>`);
+  d.ramalan.forEach((p, k) => svg += `<circle cx="${x(n + k)}" cy="${y(p.prediksi)}" r="4" fill="#fff" stroke="${c}" stroke-width="2"/>`);
+  svg += `<line id="xh2" x1="0" x2="0" y1="${T}" y2="${H - B}" stroke="#8a9794" stroke-dasharray="3 3" visibility="hidden"/>`;
+  bulan.forEach((b, i) => { const lb = (W - L - R) / (N - 1);
+    svg += `<rect data-i="${i}" x="${x(i) - lb / 2}" y="${T}" width="${lb}" height="${H - T - B}" fill="transparent"/>`; });
+  el.innerHTML = svg + "</svg><div class='tip'></div>";
+  const tip = $(".tip", el), xh = $("#xh2", el), svgEl = $("svg", el);
+  el.querySelectorAll("rect[data-i]").forEach(r => r.addEventListener("mouseenter", () => {
+    const i = +r.dataset.i, p = i >= n ? d.ramalan[i - n] : null;
+    xh.setAttribute("x1", x(i)); xh.setAttribute("x2", x(i)); xh.setAttribute("visibility", "visible");
+    tip.innerHTML = `<div class="t">${labelBulanPanjang(bulan[i])}${p ? " · prediksi" : ""}</div>` + (p
+      ? `<div class="r"><span class="sw" style="background:${c}"></span><span>Prediksi</span><span>${fmtAngka(p.prediksi)}</span></div>
+         <div class="r"><span></span><span class="lemah">Rentang 95%</span><span>${Math.round(p.bawah)}–${Math.round(p.atas)}</span></div>`
+      : `<div class="r"><span class="sw" style="background:${c}"></span><span>Kasus aktual</span><span>${yAkt[i]}</span></div>`);
+    tip.style.display = "block";
+    const px = x(i) * svgEl.getBoundingClientRect().width / W;
+    tip.style.left = (px + 14 + tip.offsetWidth > el.clientWidth ? px - tip.offsetWidth - 14 : px + 14) + "px"; tip.style.top = "10px";
+  }));
+  svgEl.addEventListener("mouseleave", () => { tip.style.display = "none"; xh.setAttribute("visibility", "hidden"); });
+}
+
+async function muatRingkasanPrediksi() {
+  const el = $("#tabelPrediksi"); if (!el) return;
+  const r = await api("GET", `tren/prediksi-ringkasan?bulan=${tren.bulan}`);
+  const d = r.data;
+  el.innerHTML = `<div class="card-head"><h2>Prediksi ${labelBulanPanjang(d.bulan_prediksi)} untuk semua diagnosis</h2></div>
+    ${d.data.length ? `<table><thead><tr><th>Kode</th><th>Diagnosis</th><th class="num">Aktual ${labelBulan(d.bulan_dasar)}</th>
+      <th class="num">Prediksi ${labelBulan(d.bulan_prediksi)}</th><th class="num">Rentang 95%</th><th>Metode</th><th class="num">MAE uji</th></tr></thead>
+      <tbody>${d.data.map(x => `<tr class="klik" data-pred="${esc(x.kode)}" title="Klik untuk melihat grafik prediksinya">
+        <td class="mono">${esc(x.kode)}</td><td>${esc(x.nama)}</td><td class="num">${x.aktual}</td>
+        <td class="num"><b>${Math.round(x.prediksi)}</b></td><td class="num">${Math.round(x.bawah)}–${Math.round(x.atas)}</td>
+        <td>${x.metode === "hw" ? "Holt-Winters" : "SES"}</td><td class="num">±${fmtAngka(x.mae)}</td></tr>`).join("")}</tbody></table>`
+      : kosong("Prediksi belum tersedia", "Butuh riwayat data minimal 12 bulan.")}`;
+  el.querySelectorAll("[data-pred]").forEach(tr => tr.onclick = () => {
+    tren.pred = tr.dataset.pred; const s = $("#pd"); if (s) s.value = tren.pred;
+    muatPrediksi([...document.querySelectorAll("#pd option")].map(o => ({ kode: o.value, nama: o.textContent })));
+    $("#kartuPrediksi").scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+}
+
+async function muatDemografi() {
+  const el = $("#demo"); if (!el) return;
+  const r = await api("GET", `tren/demografi?bulan=${tren.bulan}${tren.demo ? "&kode=" + encodeURIComponent(tren.demo) : ""}`);
+  const d = r.data, kel = d.kelompok;
+  const total = kel.reduce((a, g) => a + g["Laki-laki"] + g["Perempuan"], 0);
+  if (!total) { el.innerHTML = kosong("Belum ada data", "Tidak ada kasus pada periode ini."); return; }
+  const W = 760, H = 260, L = 40, R = 16, T = 30, B = 40;
+  const maks = Math.max(1, ...kel.flatMap(g => [g["Laki-laki"], g["Perempuan"]]));
+  const { atas, langkah } = skalaY(maks);
+  const y = v => T + (H - T - B) * (1 - v / atas);
+  const grup = (W - L - R) / kel.length, bw = Math.min(30, grup / 2 - 8);
+  const WJ = { "Laki-laki": "#2a78d6", "Perempuan": "#eb6834" };
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Grafik sebaran kasus menurut kelompok umur dan jenis kelamin">
+    <rect x="${L}" y="4" width="10" height="10" rx="3" fill="${WJ["Laki-laki"]}"/><text x="${L + 16}" y="13" style="fill:var(--ink)">Laki-laki</text>
+    <rect x="${L + 90}" y="4" width="10" height="10" rx="3" fill="${WJ["Perempuan"]}"/><text x="${L + 106}" y="13" style="fill:var(--ink)">Perempuan</text>`;
+  for (let v = 0; v <= atas; v += langkah)
+    svg += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="${v ? "#eef1f0" : "#c9d3d0"}"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
+  kel.forEach((g, i) => {
+    const cx = L + grup * i + grup / 2;
+    ["Laki-laki", "Perempuan"].forEach((jk, j) => {
+      const v = g[jk], bx = cx + (j ? 1 : -1 - bw) , top = y(v), h = y(0) - top;
+      if (v) svg += `<path d="M${bx},${y(0)} V${top + 4} Q${bx},${top} ${bx + 4},${top} H${bx + bw - 4} Q${bx + bw},${top} ${bx + bw},${top + 4} V${y(0)} Z" fill="${WJ[jk]}"><title>${g.kelompok} th · ${jk}: ${v} kasus</title></path>`;
+      if (v) svg += `<text x="${bx + bw / 2}" y="${top - 5}" text-anchor="middle" style="fill:var(--ink);font-size:11px">${v}</text>`;
+    });
+    svg += `<text x="${cx}" y="${H - 18}" text-anchor="middle">${g.kelompok} th</text>`;
+  });
+  svg += `<text x="${(W) / 2}" y="${H - 2}" text-anchor="middle" style="font-size:11.5px">${labelBulan(d.dari)} – ${labelBulan(d.sampai)} · ${total} kasus</text></svg>`;
+  el.innerHTML = svg;
+}
+
+/* ========================================================================= */
+(async () => {
+  const info = await api("GET", "info");
+  if (info.bagikan) {  // dibuka lewat link bagikan (internet / Wi-Fi)
+    $("#keluar").hidden = false;
+    $("#keluar").onclick = async () => { await api("POST", "keluar"); location.replace("./"); };
+  }
+  if (info.peran === "tamu") {  // tamu hanya boleh Mode Demo; server juga memaksa ini
+    document.body.classList.add("akses-tamu");
+    $("#lencanaTamu").hidden = false;
+    terapkanMode("demo");
+    await siapkanDemo();
+    render();
+    return;
+  }
+  terapkanMode(bacaMode());
+  if (MODE === "demo") await siapkanDemo();  // data demo diperbarui bila dibuat bulan lalu
+  render();
+})();
+</script>
+</body>
+</html>
